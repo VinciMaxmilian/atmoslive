@@ -1,0 +1,38 @@
+# Versões fixas para build reprodutível.
+# Para atualizar: bump manual + rodar a suíte de testes.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+sqlalchemy==2.0.36
+alembic==1.14.0
+pymysql==1.1.1
+pyjwt[crypto]==2.10.1
+bcrypt==4.2.1
+celery[redis]==5.4.0
+redis==5.2.1
+python-multipart==0.0.20
+pydantic[email]==2.10.4
+python-dotenv==1.0.1
+
+# ── FASE 44: relatórios ──
+# openpyxl escreve XLSX sem depender do Excel; reportlab gera PDF sem
+# navegador headless (WeasyPrint/wkhtmltopdf exigiriam binário do sistema, que
+# é justamente o que não se quer numa imagem de aplicação).
+openpyxl==3.1.5
+reportlab==4.2.5
+
+# ── FASES 29–31: extração de texto, OCR e busca ──
+# pypdf (BSD-3) lê texto e imagens embutidas do PDF sem binário do sistema.
+# pytesseract (Apache-2.0) só chama o binário `tesseract`, que é opcional:
+# sem ele o OCR se declara indisponível e nada quebra. Pillow (HPND) já vinha
+# com o reportlab; fica explícito porque o OCR o usa direto. httpx (BSD-3)
+# fala com o OpenSearch quando SEARCH_BACKEND=opensearch.
+pypdf==5.1.0
+pytesseract==0.3.13
+pillow==12.3.0
+httpx==0.28.1
+
+# ── FASES 32–34: visualização ──
+# ezdxf (MIT) lê DXF e desenha em SVG; puxa numpy, fonttools e pyparsing, todos
+# de licença permissiva. DWG não tem parser livre compatível — ver
+# indoc/viewer/providers.py.
+ezdxf==1.3.5
