@@ -207,8 +207,8 @@ def test_externo_nao_cria_token(client, db):
 
 
 def test_views_bi_executam_e_escondem_a_lixeira(client, db, h_admin, documento):
-    """As views da migration 0023 rodam no banco e não mostram documento excluído."""
-    mig = importlib.import_module("migrations.versions.0023_bi")
+    """As views da migration 0002 (ex-0023 do Thoth) rodam no banco e não mostram documento excluído."""
+    mig = importlib.import_module("migrations.versions.0002_views_bi")
     for nome, sql in mig.VIEWS.items():
         db.execute(text(f"DROP VIEW IF EXISTS {nome}"))
         db.execute(text(f"CREATE VIEW {nome} AS {sql}"))

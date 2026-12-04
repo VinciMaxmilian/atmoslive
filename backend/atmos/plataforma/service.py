@@ -21,6 +21,7 @@ from atmos.plataforma.catalogo import (
     plano_para,
 )
 from atmos.plataforma.models import DescontoPlano, ModuloAtivo, Organizacao, PrecoModulo, UsoMensal
+from indoc.core import cache
 from indoc.core.time import utcnow
 
 logger = logging.getLogger("atmos.plataforma")
@@ -111,7 +112,19 @@ def instalar_licenca(db: Session, token: str) -> lic.Licenca:
 
 # ── módulos ─────────────────────────────────────────────────────────────
 
+# Toda requisição de módulo pergunta isto (guard 402): fica no cache seletivo
+# do núcleo e é invalidado por qualquer commit que mexa em módulo ou licença.
+# O TTL cobre a expiração da licença.
+CACHE = "atmos_modulos"
+cache.invalidar_ao_alterar(CACHE, ModuloAtivo, Organizacao)
+
+
 def modulos_ativos(db: Session) -> list[str]:
+    chave = "licenca" if not lic.modo_livre() else "livre"
+    return list(cache.obter(CACHE, chave, lambda: _modulos_ativos(db)))
+
+
+def _modulos_ativos(db: Session) -> list[str]:
     if not lic.modo_livre():
         atual = licenca_atual(db)
         # Licenciada mas sem licença válida: nada liga. O núcleo (login,
