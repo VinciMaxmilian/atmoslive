@@ -6,6 +6,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import config
 import models
+from atmos.atendimento.publico import router as atendimento_publico_router
+from atmos.atendimento.router import router as atendimento_router
+from atmos.integracoes.router import router as integracoes_atmos_router
+from atmos.pessoas.router import router as pessoas_router
+from atmos.plataforma.catalogo import ATENDIMENTO, DOCUMENTOS, PESSOAS
+from atmos.plataforma.deps import exige_modulo
+from atmos.plataforma.router import router as plataforma_router
+from atmos.plataforma.semente import semear as semear_plataforma
 from auth import hash_password
 from database import SessionLocal, engine
 from indoc.ai.router import router as ia_router
@@ -51,7 +59,7 @@ from indoc.viewer.router import router as visualizador_router
 from routers import auth, documentos, hierarquia, usuarios, workflow
 
 config.setup_logging()
-logger = logging.getLogger("indoc")
+logger = logging.getLogger("atmos")
 
 config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -91,6 +99,7 @@ def _semear_perfis() -> None:
     try:
         garantir_perfis(db)
         garantir_taxonomias(db)
+        semear_plataforma(db)
     finally:
         db.close()
 
@@ -108,7 +117,8 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Indoc API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Atmos API", version="1.0.0", lifespan=lifespan,
+              description="Plataforma Atmos: Documentos, Pessoas e Atendimento num só login.")
 
 app.add_middleware(
     CORSMiddleware,
@@ -134,51 +144,68 @@ configurar_api(app)
 # Atenção: os arquivos NÃO são servidos como estáticos públicos.
 # O download passa por GET /documentos/arquivos/{id}/download, que exige token.
 
+# ── Núcleo: valem com qualquer combinação de módulos ──
 app.include_router(auth.router)
-app.include_router(hierarquia.router)
-# Antes de `documentos.router`: rotas literais como /documentos/campos-sistemicos
-# precisam ser avaliadas antes de /documentos/{doc_id}, senão o path paramétrico
-# captura a string e devolve 422.
-app.include_router(documentos_extra_router)
-app.include_router(lixeira_router)
-app.include_router(documentos.router)
-app.include_router(workflow.router)
 app.include_router(usuarios.router)
 app.include_router(permissoes_router)
 app.include_router(auditoria_router)
-app.include_router(taxonomias_router)
-app.include_router(codificacao_router)
-app.include_router(tarefas_router)
-app.include_router(colaboracao_router)
-app.include_router(ld_router)
-app.include_router(grd_router)
-# FASE 96: portal desligável. /portal/me continua respondendo — a interface o
-# consulta para todo usuário para saber se ele é externo.
-app.include_router(portal_router,
-                   dependencies=[Depends(exige_flag("portal", exceto=("/portal/me",)))])
-app.include_router(relatorios_router)
-app.include_router(dashboards_router)
-app.include_router(planejamento_router)
-app.include_router(distribuicao_router)
-app.include_router(busca_router)
-app.include_router(visualizador_router)
-app.include_router(assinatura_router, dependencies=[Depends(exige_flag("assinatura"))])  # FASE 96
-app.include_router(copias_router)
-app.include_router(retencao_router)
-app.include_router(bi_router)
-app.include_router(formularios_router)
-app.include_router(processos_router)
-app.include_router(integracoes_router)
-app.include_router(antivirus_router)
+app.include_router(colaboracao_router)     # central de notificações (todos os módulos)
 app.include_router(filas_router)
 app.include_router(saude_router)
-app.include_router(engenharia_router)   # FASES 50–53
-app.include_router(ia_router, dependencies=[Depends(exige_flag("ia"))])  # FASES 71–79 (+ flag, FASE 96)
-app.include_router(mcp_router)          # P6: MCP para sistemas externos
-app.include_router(transferencia_router)  # FASES 57/58/83: importação, exportação, migração
-app.include_router(flags_router)        # FASE 96: feature flags
+app.include_router(flags_router)           # FASE 96: feature flags
 app.include_router(versoes_config_router)  # FASE 82: versionamento de configuração
-app.include_router(templates_projeto_router)  # FASE 81: templates de projeto
+app.include_router(integracoes_router)     # FASES 55/56: webhooks de saída
+app.include_router(plataforma_router)      # Atmos: organização, módulos, licença, rótulos
+app.include_router(integracoes_atmos_router)  # Atmos: painel, busca única, pasta da pessoa
+
+
+# ── Módulo Documentos (Thoth) ──
+def _documentos(router, *extra):
+    app.include_router(router, dependencies=[Depends(exige_modulo(DOCUMENTOS)), *extra])
+
+
+_documentos(hierarquia.router)
+# Antes de `documentos.router`: rotas literais como /documentos/campos-sistemicos
+# precisam ser avaliadas antes de /documentos/{doc_id}, senão o path paramétrico
+# captura a string e devolve 422.
+_documentos(documentos_extra_router)
+_documentos(lixeira_router)
+_documentos(documentos.router)
+_documentos(workflow.router)
+_documentos(taxonomias_router)
+_documentos(codificacao_router)
+_documentos(tarefas_router)
+_documentos(ld_router)
+_documentos(grd_router)
+# FASE 96: portal desligável. /portal/me continua respondendo — a interface o
+# consulta para todo usuário para saber se ele é externo.
+_documentos(portal_router, Depends(exige_flag("portal", exceto=("/portal/me",))))
+_documentos(relatorios_router)
+_documentos(dashboards_router)
+_documentos(planejamento_router)
+_documentos(distribuicao_router)
+_documentos(busca_router)
+_documentos(visualizador_router)
+_documentos(assinatura_router, Depends(exige_flag("assinatura")))  # FASE 96
+_documentos(copias_router)
+_documentos(retencao_router)
+_documentos(bi_router)
+_documentos(formularios_router)
+_documentos(processos_router)
+_documentos(antivirus_router)
+_documentos(engenharia_router)   # FASES 50–53
+_documentos(ia_router, Depends(exige_flag("ia")))  # FASES 71–79 (+ flag, FASE 96)
+_documentos(mcp_router)          # P6: MCP para sistemas externos
+_documentos(transferencia_router)  # FASES 57/58/83: importação, exportação, migração
+_documentos(templates_projeto_router)  # FASE 81: templates de projeto
+
+# ── Módulo Pessoas (Irenio) ──
+app.include_router(pessoas_router, dependencies=[Depends(exige_modulo(PESSOAS))])
+
+# ── Módulo Atendimento (Automa) ──
+app.include_router(atendimento_router, dependencies=[Depends(exige_modulo(ATENDIMENTO))])
+# Webhooks e chat do site: sem login, mas barrados se o módulo não estiver ativo.
+app.include_router(atendimento_publico_router, dependencies=[Depends(exige_modulo(ATENDIMENTO))])
 
 # FASE 62: Sentry e OpenTelemetry, se configurados.
 iniciar_sentry("api")
@@ -187,4 +214,4 @@ iniciar_otel(app)
 
 @app.get("/")
 def root():
-    return {"status": "Indoc online"}
+    return {"status": "Atmos online"}

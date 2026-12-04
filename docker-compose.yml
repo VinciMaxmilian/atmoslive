@@ -1,0 +1,137 @@
+# Atmos — instalação local do cliente (banco na máquina do cliente).
+#
+# Variáveis obrigatórias (sem default por segurança) — defina num .env na raiz:
+#   POSTGRES_PASSWORD, SECRET_KEY, ADMIN_PASSWORD
+# Gere a SECRET_KEY com:
+#   python -c "import secrets; print(secrets.token_urlsafe(48))"
+# Veja .env.example para o resto (WhatsApp, IA, licença…).
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-atmos}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-atmos}
+  REDIS_URL: redis://redis:6379/0
+  UPLOAD_DIR: /data/uploads
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  # O schema é do Alembic, não do create_all do startup.
+  AUTO_CREATE_TABLES: "false"
+  SECRET_KEY: ${SECRET_KEY:?defina SECRET_KEY}
+  APP_URL: ${APP_URL:-}
+  # Plataforma
+  ATMOS_ORGANIZACAO_NOME: ${ATMOS_ORGANIZACAO_NOME:-Minha organização}
+  ATMOS_SEGMENTO: ${ATMOS_SEGMENTO:-empresa}
+  ATMOS_MODULOS_INICIAIS: ${ATMOS_MODULOS_INICIAIS:-documentos,pessoas,atendimento}
+  ATMOS_LICENCA_CHAVE_PUBLICA: ${ATMOS_LICENCA_CHAVE_PUBLICA:-}
+  # IA (Documentos e Atendimento): nenhum | anthropic | openai | local
+  IA_PROVIDER: ${IA_PROVIDER:-nenhum}
+  IA_MODELO: ${IA_MODELO:-}
+  IA_ANTHROPIC_API_KEY: ${IA_ANTHROPIC_API_KEY:-}
+  IA_OPENAI_API_KEY: ${IA_OPENAI_API_KEY:-}
+  IA_OPENAI_URL: ${IA_OPENAI_URL:-https://api.openai.com/v1}
+  # Atendimento
+  META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
+  META_PHONE_NUMBER_ID: ${META_PHONE_NUMBER_ID:-}
+  META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
+  META_APP_SECRET: ${META_APP_SECRET:-}
+  EVOLUTION_API_URL: ${EVOLUTION_API_URL:-}
+  EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+  EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE:-atmos}
+  EVOLUTION_WEBHOOK_TOKEN: ${EVOLUTION_WEBHOOK_TOKEN:-}
+  ATENDIMENTO_CHAVE_PUBLICA: ${ATENDIMENTO_CHAVE_PUBLICA:-}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-atmos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-atmos}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-atmos} -d ${POSTGRES_DB:-atmos}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+    environment:
+      <<: *backend-env
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@atmos.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD}
+    volumes:
+      - uploads:/data/uploads
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Uploads, OCR, IA (mensagens do WhatsApp), notificações.
+  worker:
+    build: ./backend
+    command: >
+      celery -A celery_app worker --loglevel=info
+      --concurrency=${WORKER_CONCURRENCY:-4}
+    environment:
+      <<: *backend-env
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      backend:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Agendador: prazos, retenção, vencimentos de documentos das pessoas,
+  # inatividade do atendimento, medição de uso. Exatamente UMA instância.
+  beat:
+    build: ./backend
+    command: celery -A celery_app beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    environment:
+      <<: *backend-env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Canal de testes do WhatsApp (QR code). Só sobe com: docker compose --profile dev up
+  evolution:
+    image: atendai/evolution-api:v2.2.3
+    profiles: ["dev"]
+    environment:
+      SERVER_URL: http://localhost:8080
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:-troque-esta-chave}
+      DATABASE_ENABLED: "false"
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      WEBHOOK_GLOBAL_ENABLED: "true"
+      WEBHOOK_GLOBAL_URL: http://backend:8000/webhook/evolution
+      WEBHOOK_EVENTS_MESSAGES_UPSERT: "true"
+    ports:
+      - "8080:8080"
+
+  # O frontend (Vite) entra aqui quando a interface for feita.
+
+volumes:
+  db_data:
+  uploads:

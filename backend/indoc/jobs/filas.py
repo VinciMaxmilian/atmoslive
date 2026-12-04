@@ -51,6 +51,12 @@ ROTAS = {
     "tasks.gerar_exportacao": "report",          # FASE 58: ZIP da exportação
     "tasks.expirar_exportacoes": "manutencao",
     "tasks.enviar_resumos_diarios": "notification",   # FASE 19: resumo diário
+    # Atmos
+    "atmos.atendimento.processar_mensagem": "ai",
+    "atmos.atendimento.indexar_conhecimento": "ai",
+    "atmos.atendimento.varrer": "manutencao",
+    "atmos.pessoas.varrer_vencimentos": "notification",
+    "atmos.plataforma.medir_uso": "manutencao",
 }
 
 # Erro que pode sumir sozinho: storage/rede (OSError cobre socket e disco) e

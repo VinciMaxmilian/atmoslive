@@ -5,9 +5,13 @@ uvicorn[standard]==0.34.0
 sqlalchemy==2.0.36
 alembic==1.14.0
 pymysql==1.1.1
+# Atmos: banco padrão é PostgreSQL (local, na máquina do cliente).
+psycopg2-binary==2.9.10
 pyjwt[crypto]==2.10.1
 bcrypt==4.2.1
 celery[redis]==5.4.0
+# kombu solto vinha 5.7, que exige redis-py >= 6.1 e derrubava o worker.
+kombu==5.4.2
 redis==5.2.1
 python-multipart==0.0.20
 pydantic[email]==2.10.4

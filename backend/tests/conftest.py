@@ -14,7 +14,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 _TMP = Path(tempfile.mkdtemp(prefix="indoc-tests-"))
-os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP / 'test.db').as_posix()}"
+# TEST_DATABASE_URL roda a suíte num banco de verdade (ex.: o PostgreSQL do
+# docker-compose). O banco é APAGADO a cada teste — nunca aponte para produção.
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 os.environ["UPLOAD_DIR"] = str(_TMP / "uploads")
 os.environ["SECRET_KEY"] = "chave-de-teste-nao-usar-em-producao"
 os.environ["ADMIN_PASSWORD"] = ""          # sem seed automático
@@ -54,6 +56,7 @@ from auth import hash_password  # noqa: E402
 from database import SessionLocal, engine  # noqa: E402
 from indoc.permissions.seed import atribuir_perfil_padrao, garantir_perfis  # noqa: E402
 from indoc.taxonomy.service import garantir_taxonomias  # noqa: E402
+from atmos.plataforma.semente import semear as semear_plataforma  # noqa: E402
 from main import app  # noqa: E402
 
 # Executa as tasks inline, sem broker. `eager_propagates=False` mantém o
@@ -73,6 +76,7 @@ def _schema_limpo():
     try:
         garantir_perfis(sessao)
         garantir_taxonomias(sessao)
+        semear_plataforma(sessao)
     finally:
         sessao.close()
     yield

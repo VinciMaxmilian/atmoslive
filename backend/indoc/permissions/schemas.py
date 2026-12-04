@@ -4,6 +4,7 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from atmos.plataforma import permissoes as permissoes_modulos
 from indoc.permissions.constants import (
     QUALQUER_PERMISSAO,
     TODAS_PERMISSOES,
@@ -18,9 +19,12 @@ class _Base(BaseModel):
 
 
 def _validar_permissao(v: str) -> str:
-    if v != QUALQUER_PERMISSAO and v not in TODAS_PERMISSOES:
+    # Atmos: os módulos Pessoas e Atendimento usam códigos `modulo:acao`
+    # concedidos pelos mesmos perfis (ver atmos/plataforma/permissoes.py).
+    if v != QUALQUER_PERMISSAO and v not in TODAS_PERMISSOES and not permissoes_modulos.valida(v):
         raise ValueError(
-            f"permissão inválida: '{v}'. Use uma de {sorted(TODAS_PERMISSOES)} ou '*'"
+            f"permissão inválida: '{v}'. Use uma de {sorted(TODAS_PERMISSOES)}, '*' "
+            f"ou um código de módulo (GET /plataforma/permissoes)"
         )
     return v
 

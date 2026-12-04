@@ -12,7 +12,15 @@ RUN apt-get update \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Usuário sem privilégio. /data/uploads já nasce dele: o volume nomeado do
+# compose herda o dono na primeira criação.
+RUN useradd --create-home --uid 1000 atmos \
+    && mkdir -p /data/uploads \
+    && chown -R atmos:atmos /data
+
 COPY . .
+
+USER atmos
 
 EXPOSE 8000
 

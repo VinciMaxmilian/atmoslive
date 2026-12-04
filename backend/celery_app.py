@@ -43,7 +43,7 @@ celery_app = Celery(
     "indoc",
     broker=REDIS_URL,
     backend=REDIS_URL,
-    include=["tasks"],
+    include=["tasks", "atmos.tarefas"],
     # FASE 61: retry com backoff, acks_late e timeout em toda tarefa.
     task_cls=filas.TarefaIndoc,
 )
@@ -156,4 +156,8 @@ if DIGEST_HORA >= 0:
         "task": "tasks.enviar_resumos_diarios",
         "schedule": 3600.0,
     }
+# ── Atmos ──
+agenda["atmos-atendimento-varrer"] = {"task": "atmos.atendimento.varrer", "schedule": 60.0}
+agenda["atmos-pessoas-vencimentos"] = {"task": "atmos.pessoas.varrer_vencimentos", "schedule": 6 * 3600.0}
+agenda["atmos-medir-uso"] = {"task": "atmos.plataforma.medir_uso", "schedule": 6 * 3600.0}
 celery_app.conf.beat_schedule = agenda

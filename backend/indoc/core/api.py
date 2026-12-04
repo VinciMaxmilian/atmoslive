@@ -44,7 +44,8 @@ PREFIXOS = (PREFIXO_V1, "/v1")
 _SEM_AVISO = ("/health", "/ready", "/metrics", "/docs", "/redoc", "/openapi.json")
 
 CODIGOS = {
-    400: "requisicao_invalida", 401: "nao_autenticado", 403: "sem_permissao",
+    400: "requisicao_invalida", 401: "nao_autenticado", 402: "modulo_nao_contratado",
+    403: "sem_permissao",
     404: "nao_encontrado", 405: "metodo_nao_permitido", 409: "conflito",
     413: "muito_grande", 415: "formato_nao_suportado", 422: "validacao",
     423: "bloqueado", 429: "limite_excedido", 503: "indisponivel",

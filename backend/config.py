@@ -24,7 +24,7 @@ def _bool(name: str, default: bool) -> bool:
 
 
 # ── Banco ──
-DATABASE_URL = os.getenv("DATABASE_URL", "mysql+pymysql://root:password@localhost:3306/indoc")
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg2://atmos:atmos@localhost:5432/atmos")
 
 # ── Segurança ──
 INSECURE_SECRET_KEYS = {"", "change-me", "troque-em-producao", "troque-em-producao-chave-muito-secreta"}
@@ -308,3 +308,41 @@ def setup_logging() -> None:
     from indoc.core.logging import setup_logging as _setup
 
     _setup(level=LOG_LEVEL, formato=LOG_FORMAT)
+
+
+# ── Atmos: plataforma ──
+# Chave pública (PEM, Ed25519) que valida o token de licença. Vazio = modo
+# livre: o administrador liga módulos à vontade. Aceita "\n" literal para
+# caber numa linha de .env.
+ATMOS_LICENCA_CHAVE_PUBLICA = os.getenv("ATMOS_LICENCA_CHAVE_PUBLICA", "").replace("\\n", "\n").strip()
+# Módulos ligados na primeira subida em modo livre.
+ATMOS_MODULOS_INICIAIS = [m.strip() for m in os.getenv(
+    "ATMOS_MODULOS_INICIAIS", "documentos,pessoas,atendimento").split(",") if m.strip()]
+ATMOS_ORGANIZACAO_NOME = os.getenv("ATMOS_ORGANIZACAO_NOME", "Minha organização")
+ATMOS_SEGMENTO = os.getenv("ATMOS_SEGMENTO", "empresa").strip().lower()
+
+# ── Atmos: Pessoas ──
+# Com quantos dias de antecedência um documento da pessoa (ASO, NR, CNH…)
+# entra nos alertas de vencimento.
+PESSOAS_ALERTA_VENCIMENTO_DIAS = _int("PESSOAS_ALERTA_VENCIMENTO_DIAS", 30)
+
+# ── Atmos: Atendimento ──
+# Canal de produção: WhatsApp Cloud API / Instagram (Meta).
+META_ACCESS_TOKEN = os.getenv("META_ACCESS_TOKEN", "")
+META_PHONE_NUMBER_ID = os.getenv("META_PHONE_NUMBER_ID", "")
+META_VERIFY_TOKEN = os.getenv("META_VERIFY_TOKEN", "")
+META_APP_SECRET = os.getenv("META_APP_SECRET", "")
+META_GRAPH_URL = os.getenv("META_GRAPH_URL", "https://graph.facebook.com/v19.0").rstrip("/")
+# Canal de testes: Evolution API (WhatsApp não oficial). Usado quando não há Meta.
+EVOLUTION_API_URL = os.getenv("EVOLUTION_API_URL", "").rstrip("/")
+EVOLUTION_API_KEY = os.getenv("EVOLUTION_API_KEY", "")
+EVOLUTION_INSTANCE = os.getenv("EVOLUTION_INSTANCE", "atmos")
+# Segredo compartilhado do webhook da Evolution (header `apikey`). Vazio = aceita.
+EVOLUTION_WEBHOOK_TOKEN = os.getenv("EVOLUTION_WEBHOOK_TOKEN", "")
+# Chave do chat do site (header X-Api-Key). Vazio = chat público desligado.
+ATENDIMENTO_CHAVE_PUBLICA = os.getenv("ATENDIMENTO_CHAVE_PUBLICA", "")
+# Minutos sem resposta da IA/atendente até escalar para humano; e até a
+# janela de avaliação fechar.
+ATENDIMENTO_INATIVIDADE_MINUTOS = _int("ATENDIMENTO_INATIVIDADE_MINUTOS", 10)
+ATENDIMENTO_AVALIACAO_MINUTOS = _int("ATENDIMENTO_AVALIACAO_MINUTOS", 30)
+ATENDIMENTO_HISTORICO_MENSAGENS = _int("ATENDIMENTO_HISTORICO_MENSAGENS", 10)

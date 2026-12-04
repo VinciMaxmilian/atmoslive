@@ -21,6 +21,11 @@ def criar(data: schemas.UsuarioCreate, db: Session = Depends(get_db), _=Depends(
         raise HTTPException(400, "Username já existe")
     if db.query(models.User).filter(models.User.email == data.email).first():
         raise HTTPException(400, "Email já existe")
+    from atmos.plataforma import service as plataforma
+    try:
+        plataforma.verificar_limite(db, "usuarios")
+    except plataforma.LimiteAtingido as e:
+        raise HTTPException(402, str(e)) from None
     user = models.User(
         username=data.username,
         email=data.email,

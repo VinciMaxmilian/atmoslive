@@ -142,6 +142,10 @@ class TipoNotificacao(StrEnum):
     NOVA_GRD = "nova_grd"
     ASSINATURA = "assinatura"
     PROCESSO = "processo"   # FASE 49: tarefa de processo genérico
+    # Atmos: avisos dos módulos Pessoas e Atendimento na mesma central.
+    DOCUMENTO_VENCENDO = "documento_vencendo"
+    ATENDIMENTO_ESCALADO = "atendimento_escalado"
+    ATENDIMENTO_PEDIDO = "atendimento_pedido"
 
 
 TIPOS_NOTIFICACAO = tuple(t.value for t in TipoNotificacao)

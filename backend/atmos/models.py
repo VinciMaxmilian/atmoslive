@@ -1,0 +1,42 @@
+"""Registra os models do Atmos em Base.metadata (importado por `models.py`)."""
+from atmos.atendimento.models import (  # noqa: F401
+    BaseConhecimento,
+    ConfiguracaoAtendimento,
+    Conversa,
+    Equipe,
+    EquipeMembro,
+    Mensagem,
+    PedidoAtendimento,
+    TrechoConhecimento,
+)
+from atmos.pessoas.models import (  # noqa: F401
+    Categoria,
+    Comunicado,
+    Curso,
+    Encontro,
+    EncontroVisitante,
+    EntregaMaterial,
+    GrupoMembro,
+    GrupoPessoas,
+    Lancamento,
+    Material,
+    Matricula,
+    Pessoa,
+    PessoaArquivo,
+    PessoaDocumento,
+    PessoaFuncao,
+    PessoaMarco,
+    PessoaVinculo,
+    Presenca,
+    TipoDocumentoPessoa,
+    Turma,
+    Unidade,
+)
+from atmos.plataforma.models import (  # noqa: F401
+    DescontoPlano,
+    ModuloAtivo,
+    Organizacao,
+    PrecoModulo,
+    Rotulo,
+    UsoMensal,
+)

@@ -87,6 +87,7 @@ from indoc.transmittal.models import (
     TransmittalDocument,
 )
 from indoc.users.models import User
+import atmos.models  # noqa: E402,F401 — tabelas da plataforma e dos módulos Atmos
 from indoc.workflow.calendario import Calendario, ExcecaoCalendario
 from indoc.workflow.escalonamento import EscalonamentoSLA
 from indoc.workflow.models import Atividade, ConfigTransicao, Fluxo, HistoricoWorkflow
