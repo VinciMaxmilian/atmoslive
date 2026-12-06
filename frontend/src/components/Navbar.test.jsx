@@ -9,9 +9,10 @@ import { CHAVE_TEMA } from '../theme'
 const auth = { user: { username: 'ana', role: 'admin' }, logout: vi.fn(), isAdmin: true }
 const portal = { portal: null, externo: false, carregando: false }
 
-const MODULOS = ['pessoas', 'documentos', 'atendimento']
+const MODULOS = ['pessoas', 'documentos', 'atendimento', 'comercial']
 function plataforma(plano = 'premium', { admin = true, permissoes = [], rotulos = {} } = {}) {
-  const ativos = { essencial: ['pessoas'], profissional: ['pessoas', 'documentos'] }[plano] || MODULOS
+  const ativos = { essencial: ['pessoas'], profissional: ['pessoas', 'documentos'], completo: ['pessoas', 'documentos', 'atendimento'],
+    comercial: ['comercial'] }[plano] || MODULOS
   return {
     plano: { chave: plano, nome: plano },
     modulos: MODULOS.map(chave => ({ chave, ativo: ativos.includes(chave) })),
@@ -69,8 +70,19 @@ describe('navegação por plano', () => {
   it('Completo: entra o Atendimento, sem a base de conhecimento (IA)', () => {
     const grupos = navegacaoPara(perfil(plataforma('completo')))
     expect(grupos.map(g => g.id)).toContain('atendimento')
+    expect(grupos.map(g => g.id)).not.toContain('comercial')
     expect(rotas(grupos)).toContain('/atendimento')
     expect(rotas(grupos)).not.toContain('/atendimento/conhecimento')
+  })
+
+  it('Comercial: só o módulo dos representantes', () => {
+    const grupos = navegacaoPara(perfil(plataforma('comercial')))
+    expect(grupos.map(g => g.id)).toEqual(['trabalho', 'comercial', 'admin'])
+    expect(rotas(grupos)).toEqual(expect.arrayContaining(['/comercial/prospeccao', '/comercial/rotas', '/comercial/base']))
+    expect(rotas(grupos)).not.toContain('/pessoas')
+    const rep = navegacaoPara(perfil(plataforma('comercial', { admin: false, permissoes: ['comercial:usar'] }), { isAdmin: false }))
+    expect(rotas(rep)).toContain('/comercial/rotas')
+    expect(rotas(rep)).not.toContain('/comercial/base')
   })
 
   it('Premium: IA em tudo', () => {

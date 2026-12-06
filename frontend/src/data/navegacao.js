@@ -75,6 +75,21 @@ export const GRUPOS = [
     ],
   },
   {
+    id: 'comercial',
+    rotulo: 'Comercial',
+    itens: [
+      { para: '/comercial', rotulo: 'Resumo e mapa', fim: true, quem: 'interno', perm: 'comercial:usar' },
+      { para: '/comercial/prospeccao', rotulo: 'Prospecção', desc: 'Empresas da região por CNAE (Receita)', quem: 'interno', perm: 'comercial:usar' },
+      { para: '/comercial/clientes', rotulo: 'Carteira', desc: 'Prospects e clientes', quem: 'interno', perm: 'comercial:usar' },
+      { para: '/comercial/rotas', rotulo: 'Rotas de visita', quem: 'interno', perm: 'comercial:usar' },
+      { para: '/comercial/vendas', rotulo: 'Vendas e comissões', quem: 'interno', perm: 'comercial:usar' },
+      { para: '/comercial/despesas', rotulo: 'Custos', desc: 'Combustível, alimentação, pedágio…', quem: 'interno', perm: 'comercial:usar' },
+      { para: '/comercial/relatorio', rotulo: 'Relatório', quem: 'interno', perm: 'comercial:usar' },
+      { para: '/comercial/representantes', rotulo: 'Representantes', quem: 'interno', perm: 'comercial:gerir' },
+      { para: '/comercial/base', rotulo: 'Base da Receita', desc: 'Importar empresas da região', quem: 'interno', perm: 'comercial:gerir' },
+    ],
+  },
+  {
     id: 'admin',
     rotulo: 'Administração',
     quem: 'admin',

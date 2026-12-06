@@ -38,6 +38,17 @@ const ROTAS = [
   { caminho: '/atendimento/equipes', Pagina: pagina(() => import('./pages/atendimento/Paginas').then(m => ({ default: m.Equipes }))) },
   { caminho: '/atendimento/conhecimento', Pagina: pagina(() => import('./pages/atendimento/Paginas').then(m => ({ default: m.Conhecimento }))) },
   { caminho: '/atendimento/configuracao', Pagina: pagina(() => import('./pages/atendimento/Paginas').then(m => ({ default: m.Configuracao }))) },
+  // ── Comercial (representantes) ──
+  { caminho: '/comercial', Pagina: pagina(() => import('./pages/comercial/Resumo')) },
+  { caminho: '/comercial/prospeccao', Pagina: pagina(() => import('./pages/comercial/Prospeccao')) },
+  { caminho: '/comercial/clientes', Pagina: pagina(() => import('./pages/comercial/Carteira')) },
+  { caminho: '/comercial/rotas', Pagina: pagina(() => import('./pages/comercial/Rotas').then(m => ({ default: m.Rotas }))) },
+  { caminho: '/comercial/rotas/:id', Pagina: pagina(() => import('./pages/comercial/Rotas').then(m => ({ default: m.RotaDetalhe }))) },
+  { caminho: '/comercial/vendas', Pagina: pagina(() => import('./pages/comercial/Gestao').then(m => ({ default: m.Vendas }))) },
+  { caminho: '/comercial/despesas', Pagina: pagina(() => import('./pages/comercial/Gestao').then(m => ({ default: m.Despesas }))) },
+  { caminho: '/comercial/relatorio', Pagina: pagina(() => import('./pages/comercial/Gestao').then(m => ({ default: m.Relatorio }))) },
+  { caminho: '/comercial/representantes', Pagina: pagina(() => import('./pages/comercial/Gestao').then(m => ({ default: m.Representantes }))) },
+  { caminho: '/comercial/base', Pagina: pagina(() => import('./pages/comercial/Gestao').then(m => ({ default: m.Base }))) },
   // ── Documentos (Thoth) ──
   { caminho: '/documentos', Pagina: pagina(() => import('./pages/Documentos')) },
   { caminho: '/documentos/upload', Pagina: pagina(() => import('./pages/Upload')) },

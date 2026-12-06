@@ -13,3 +13,4 @@ ignore = [
 [lint.per-file-ignores]
 "tests/*" = ["E402"]  # conftest configura o ambiente antes dos imports
 "migrations/env.py" = ["E402"]
+"atmos/comercial/*" = ["E501"]  # consultas de relatório ficam legíveis numa linha

@@ -9,6 +9,19 @@ from atmos.atendimento.models import (  # noqa: F401
     PedidoAtendimento,
     TrechoConhecimento,
 )
+from atmos.comercial.models import (  # noqa: F401
+    Cliente,
+    Cnae,
+    Despesa,
+    Estabelecimento,
+    Geocodigo,
+    ImportacaoBase,
+    Municipio,
+    Representante,
+    Rota,
+    RotaParada,
+    Venda,
+)
 from atmos.pessoas.models import (  # noqa: F401
     Categoria,
     Comunicado,

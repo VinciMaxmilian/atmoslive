@@ -57,6 +57,7 @@ ROTAS = {
     "atmos.atendimento.varrer": "manutencao",
     "atmos.pessoas.varrer_vencimentos": "notification",
     "atmos.plataforma.medir_uso": "manutencao",
+    "atmos.comercial.importar_base_receita": "report",
 }
 
 # Erro que pode sumir sozinho: storage/rede (OSError cobre socket e disco) e

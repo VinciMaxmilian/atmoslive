@@ -8,7 +8,7 @@ export default function ForaDoPlano({ modulo, plat }) {
   const { isAdmin } = useAuth()
   const ia = modulo && plat?.modulos?.some(m => m.chave === modulo && m.ativo)
   const nome = ia ? 'Inteligência artificial' : (MODULOS[modulo]?.nome || 'Este recurso')
-  const precisa = ia ? 'Premium' : ({ documentos: 'Profissional', atendimento: 'Completo' }[modulo] || 'superior')
+  const precisa = ia ? 'Premium' : ({ documentos: 'Profissional', atendimento: 'Completo', comercial: 'Comercial' }[modulo] || 'superior')
   return (
     <Layout>
       <h1 className="page-title">{nome} não faz parte do seu plano</h1>

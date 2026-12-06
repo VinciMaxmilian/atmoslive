@@ -57,6 +57,31 @@ def montar(db: Session, user: User) -> dict:
                             "texto": f"{escaladas} conversa(s) esperando atendente",
                             "link": "/atendimento/conversas?status=escalada"})
 
+    if "comercial" in ativos:
+        from datetime import date as _date
+
+        from atmos.comercial.models import Cliente, Estabelecimento, Representante, Rota
+        from atmos.plataforma.permissoes import COMERCIAL_GERIR, COMERCIAL_USAR
+
+        rep = db.query(Representante).filter_by(usuario_id=user.id, ativo=True).first()
+        gerir = pode(db, user, COMERCIAL_GERIR)
+        if gerir or (rep and pode(db, user, COMERCIAL_USAR)):
+            qc = db.query(Cliente)
+            qr = db.query(Rota).filter(Rota.data == _date.today())
+            if not gerir:
+                qc = qc.filter(Cliente.representante_id == rep.id)
+                qr = qr.filter(Rota.representante_id == rep.id)
+            cartoes["comercial"] = {
+                "clientes": qc.filter(Cliente.status == "cliente").count(),
+                "prospects": qc.filter(Cliente.status.in_(["prospect", "contatado"])).count(),
+                "rotas_hoje": qr.count(),
+                "base_receita": db.query(Estabelecimento).count(),
+            }
+            if gerir and cartoes["comercial"]["base_receita"] == 0:
+                alertas.append({"modulo": "comercial", "tipo": "base_vazia",
+                                "texto": "Importe a base de empresas da Receita para prospectar",
+                                "link": "/comercial/base"})
+
     plano = plataforma.plano_atual(db)
     return {"modulos": ativos, "plano": plano.chave if plano else None,
             "ia": plataforma.ia_ativa(db), "cartoes": cartoes, "alertas": alertas}

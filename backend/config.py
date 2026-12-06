@@ -345,3 +345,22 @@ ATENDIMENTO_CHAVE_PUBLICA = os.getenv("ATENDIMENTO_CHAVE_PUBLICA", "")
 ATENDIMENTO_INATIVIDADE_MINUTOS = _int("ATENDIMENTO_INATIVIDADE_MINUTOS", 10)
 ATENDIMENTO_AVALIACAO_MINUTOS = _int("ATENDIMENTO_AVALIACAO_MINUTOS", 30)
 ATENDIMENTO_HISTORICO_MENSAGENS = _int("ATENDIMENTO_HISTORICO_MENSAGENS", 10)
+
+# ── Atmos: Comercial ──
+# Dados abertos do CNPJ: compartilhamento público da Receita (WebDAV). O token
+# é o do link público (não é segredo); muda quando a Receita troca o link.
+RECEITA_WEBDAV_URL = os.getenv("RECEITA_WEBDAV_URL", "https://arquivos.receitafederal.gov.br/public.php/webdav").rstrip("/")
+RECEITA_WEBDAV_TOKEN = os.getenv("RECEITA_WEBDAV_TOKEN", "YggdBLfdninEJX9")
+# Pasta onde ficam os ZIPs baixados/enviados para importar.
+RECEITA_PASTA = Path(os.getenv("RECEITA_PASTA", str(UPLOAD_DIR / "receita"))).resolve()
+# Geocodificação (endereço → mapa): "nominatim" (OpenStreetMap) ou "nenhum".
+# O Nominatim público pede no máximo 1 requisição por segundo e um User-Agent
+# identificável; para volume, aponte para um servidor próprio.
+GEOCODIFICADOR = os.getenv("GEOCODIFICADOR", "nominatim").strip().lower()
+NOMINATIM_URL = os.getenv("NOMINATIM_URL", "https://nominatim.openstreetmap.org").rstrip("/")
+GEO_USER_AGENT = os.getenv("GEO_USER_AGENT", "Atmos/1.0 (instalacao local)")
+GEO_INTERVALO_SEGUNDOS = float(os.getenv("GEO_INTERVALO_SEGUNDOS", "1.1"))
+# Distância por rua (OSRM) para a rota. Vazio = linha reta (haversine × fator).
+OSRM_URL = os.getenv("OSRM_URL", "").rstrip("/")
+# Linha reta subestima a rua; o fator aproxima a distância real na cidade.
+FATOR_DISTANCIA_URBANA = float(os.getenv("FATOR_DISTANCIA_URBANA", "1.3"))

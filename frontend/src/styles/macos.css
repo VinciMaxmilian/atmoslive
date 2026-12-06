@@ -461,3 +461,16 @@ tbody tr:hover { background: rgb(var(--c-accent) / 0.05); }
 }
 .chat-compositor:focus-within { box-shadow: var(--sombra-2), 0 0 0 3px rgb(var(--c-accent) / 0.25); }
 .chat-sugestao { box-shadow: var(--sombra-1); }
+
+/* ─── Atmos: número da parada no mapa do Comercial ─── */
+.leaflet-tooltip.mapa-numero {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: rgb(255 255 255);
+  font-weight: 700;
+  font-size: 11px;
+  padding: 0;
+}
+.leaflet-tooltip.mapa-numero::before { display: none; }
+.leaflet-container { font-family: var(--font-sans); }

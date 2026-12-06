@@ -13,7 +13,7 @@ const ABAS = [
   { key: 'licenca', label: 'Licença' },
 ]
 
-const NOMES_MODULO = { pessoas: 'Pessoas', documentos: 'Documentos', atendimento: 'Atendimento' }
+const NOMES_MODULO = { pessoas: 'Pessoas', documentos: 'Documentos', atendimento: 'Atendimento', comercial: 'Comercial' }
 
 const ROTULOS = [
   ['pessoa', 'Pessoa'], ['unidade', 'Unidade'], ['grupo', 'Grupo'], ['encontro', 'Encontro'],
@@ -66,7 +66,7 @@ function Planos({ ok, erro }) {
         {planos?.map(p => (
           <div key={p.chave} className="card" style={p.atual ? { boxShadow: '0 0 0 2px rgb(var(--c-accent))' } : undefined}>
             <div className="flex justify-between items-center">
-              <span className="kicker">Nível {p.nivel}</span>
+              <span className="kicker">{p.chave === 'comercial' ? 'Plano para representantes' : `Nível ${p.nivel}`}</span>
               {p.atual && <span className="badge badge-blue">Plano atual</span>}
             </div>
             <h3 className="section-title" style={{ margin: '6px 0' }}>{p.nome}</h3>

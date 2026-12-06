@@ -16,7 +16,7 @@ def test_estado_inicial_premium_com_tudo(client, h_admin):
     r = client.get("/plataforma", headers=h_admin)
     assert r.status_code == 200, r.text
     d = r.json()
-    assert [m["chave"] for m in d["modulos"] if m["ativo"]] == ["documentos", "pessoas", "atendimento"]
+    assert [m["chave"] for m in d["modulos"] if m["ativo"]] == ["documentos", "pessoas", "atendimento", "comercial"]
     assert d["plano"]["chave"] == "premium" and d["recursos"] == {"ia": True}
     assert all(i["ativa"] for i in d["integracoes"])
     assert d["rotulos"]["pessoa"]["singular"] == "Colaborador"   # segmento empresa
@@ -29,9 +29,10 @@ def test_planos_sao_cumulativos(client, h_admin):
         ("essencial", ["pessoas"], False),
         ("profissional", ["pessoas", "documentos"], False),
         ("completo", ["pessoas", "documentos", "atendimento"], False),
-        ("premium", ["pessoas", "documentos", "atendimento"], True),
+        ("comercial", ["comercial"], False),
+        ("premium", ["pessoas", "documentos", "atendimento", "comercial"], True),
     ]
-    assert [p["atual"] for p in planos] == [False, False, False, True]
+    assert [p["atual"] for p in planos] == [False, False, False, False, True]
 
 
 def test_essencial_so_pessoas(client, h_admin):

@@ -233,6 +233,9 @@ def medir(db: Session, metrica: str) -> int:
     if metrica == "pessoas":
         from atmos.pessoas.models import Pessoa
         return db.query(func.count(Pessoa.id)).filter(Pessoa.excluido_em.is_(None)).scalar() or 0
+    if metrica == "representantes":
+        from atmos.comercial.models import Representante
+        return db.query(func.count(Representante.id)).filter(Representante.ativo.is_(True)).scalar() or 0
     if metrica == "conversas_mes":
         from atmos.atendimento.models import Conversa
         return db.query(func.count(Conversa.id)).filter(

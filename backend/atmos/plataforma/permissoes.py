@@ -20,6 +20,8 @@ PESSOAS_CONFIGURAR = "pessoas:configurar"      # unidades, grupos, categorias, c
 ATENDIMENTO_LER = "atendimento:ler"
 ATENDIMENTO_RESPONDER = "atendimento:responder"
 ATENDIMENTO_CONFIGURAR = "atendimento:configurar"
+COMERCIAL_USAR = "comercial:usar"               # o representante: prospecta, roteiriza, registra
+COMERCIAL_GERIR = "comercial:gerir"             # gestor: vê todos, comissões, base da Receita
 PLATAFORMA_ADMIN = "plataforma:admin"           # módulos, licença, rótulos
 
 PERMISSOES_MODULOS: dict[str, str] = {
@@ -32,11 +34,13 @@ PERMISSOES_MODULOS: dict[str, str] = {
     ATENDIMENTO_LER: "Ver conversas do atendimento",
     ATENDIMENTO_RESPONDER: "Responder, transferir e encerrar conversas",
     ATENDIMENTO_CONFIGURAR: "Configurar assistente, equipes, canais e base de conhecimento",
+    COMERCIAL_USAR: "Comercial: prospectar, montar rotas e registrar visitas, vendas e despesas (os próprios)",
+    COMERCIAL_GERIR: "Comercial: ver todos os representantes, comissões e a base da Receita",
     PLATAFORMA_ADMIN: "Administrar módulos, licença e rótulos",
 }
 
 # Curinga por módulo: "pessoas:*" concede todas as ações do módulo.
-CURINGAS = {"pessoas:*", "atendimento:*", "plataforma:*"}
+CURINGAS = {"pessoas:*", "atendimento:*", "comercial:*", "plataforma:*"}
 
 
 def valida(codigo: str) -> bool:
@@ -63,5 +67,13 @@ PERFIS_MODULOS: dict[str, tuple[str, tuple[str, ...]]] = {
     "gestor_atendimento": (
         "Atendimento: acesso completo, inclusive configuração do assistente.",
         ("atendimento:*",),
+    ),
+    "representante": (
+        "Comercial: representante — prospecta, monta rotas, registra visitas, vendas e despesas.",
+        (COMERCIAL_USAR,),
+    ),
+    "gestor_comercial": (
+        "Comercial: gestor da equipe de representantes.",
+        ("comercial:*",),
     ),
 }

@@ -122,7 +122,7 @@ def test_painel_unico(client, db, h_admin, maria):
                 json={"tipo": "ASO", "valido_ate": (date.today() - timedelta(days=1)).isoformat()})
     p = client.get("/painel", headers=h_admin).json()
     assert p["plano"] == "premium" and p["ia"] is True
-    assert set(p["cartoes"]) == {"documentos", "pessoas", "atendimento"}
+    assert set(p["cartoes"]) == {"documentos", "pessoas", "atendimento", "comercial"}
     assert p["cartoes"]["pessoas"]["documentos_vencidos"] == 1
     assert any(a["tipo"] == "documentos_vencidos" for a in p["alertas"])
     client.put("/plataforma/plano", json={"plano": "profissional"}, headers=h_admin)

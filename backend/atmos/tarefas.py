@@ -80,3 +80,25 @@ def medir_uso() -> int:
         return len(plataforma.registrar_uso_mensal(db))
     finally:
         db.close()
+
+
+@celery_app.task(name="atmos.comercial.importar_base_receita")
+def importar_base_receita(params: dict) -> dict:
+    """Baixa (se pedido) e importa os dados abertos do CNPJ para a região escolhida."""
+    from pathlib import Path
+
+    import config
+    from atmos.comercial import receita
+
+    pasta = Path(config.RECEITA_PASTA)
+    competencia = params.get("competencia")
+    if params.get("baixar", True):
+        competencia, _ = receita.baixar(pasta, competencia)
+    db = SessionLocal()
+    try:
+        imp = receita.importar_pasta(db, pasta, ufs={u.upper() for u in params["ufs"]},
+                                     municipios=set(params.get("municipios") or []) or None,
+                                     apenas_ativas=params.get("apenas_ativas", True), competencia=competencia)
+        return {"status": imp.status, "gravados": imp.gravados}
+    finally:
+        db.close()

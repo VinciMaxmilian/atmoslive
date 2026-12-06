@@ -92,6 +92,21 @@ export default function Painel() {
         </section>
       )}
 
+      {c.comercial && (
+        <section style={{ marginBottom: 24 }}>
+          <div className="flex justify-between items-center">
+            <h2 className="section-title">Comercial</h2>
+            <Link className="btn btn-ghost btn-sm" to="/comercial">Abrir</Link>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Indicador nome="Clientes" valor={c.comercial.clientes} />
+            <Indicador nome="Prospects" valor={c.comercial.prospects} to="/comercial/clientes" />
+            <Indicador nome="Rotas hoje" valor={c.comercial.rotas_hoje} to="/comercial/rotas" />
+            <Indicador nome="Empresas na base" valor={c.comercial.base_receita.toLocaleString('pt-BR')} to="/comercial/prospeccao" />
+          </div>
+        </section>
+      )}
+
       {dados && Object.keys(c).length === 0 && (
         <p className="muted">Nenhum módulo do seu plano está liberado para o seu usuário. Fale com o administrador.</p>
       )}

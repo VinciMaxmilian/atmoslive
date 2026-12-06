@@ -8,9 +8,11 @@ import config
 import models
 from atmos.atendimento.publico import router as atendimento_publico_router
 from atmos.atendimento.router import router as atendimento_router
+from atmos.comercial.ia import router as comercial_ia_router
+from atmos.comercial.router import router as comercial_router
 from atmos.integracoes.router import router as integracoes_atmos_router
 from atmos.pessoas.router import router as pessoas_router
-from atmos.plataforma.catalogo import ATENDIMENTO, DOCUMENTOS, PESSOAS
+from atmos.plataforma.catalogo import ATENDIMENTO, COMERCIAL, DOCUMENTOS, PESSOAS
 from atmos.plataforma.deps import exige_ia, exige_modulo
 from atmos.plataforma.router import router as plataforma_router
 from atmos.plataforma.semente import semear as semear_plataforma
@@ -202,6 +204,10 @@ _documentos(templates_projeto_router)  # FASE 81: templates de projeto
 
 # ── Módulo Pessoas (Irenio) ──
 app.include_router(pessoas_router, dependencies=[Depends(exige_modulo(PESSOAS))])
+
+# ── Módulo Comercial (representantes) ──
+app.include_router(comercial_router, dependencies=[Depends(exige_modulo(COMERCIAL))])
+app.include_router(comercial_ia_router, dependencies=[Depends(exige_modulo(COMERCIAL))])
 
 # ── Módulo Atendimento (Automa) ──
 app.include_router(atendimento_router, dependencies=[Depends(exige_modulo(ATENDIMENTO))])
