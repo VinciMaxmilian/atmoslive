@@ -1,0 +1,463 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Tema macOS (Liquid Glass) — camada carregada por último.
+
+   Redefine os tokens e o desenho dos componentes sem tocar nas telas: as
+   classes continuam as mesmas (.btn, .card, .glass-tabs, .nav-menu…).
+   Linguagem: vidro translúcido com desfoque no "cromo" (header, menus,
+   modais), superfícies brancas no conteúdo, cantos concêntricos, botões em
+   pílula, controle segmentado, acento azul do sistema, rótulos em caixa
+   normal. Para voltar ao visual anterior basta tirar o import em index.css.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --c-canvas: 242 242 247;   /* fundo da janela (systemGray6) */
+  --c-surface: 255 255 255;  /* conteúdo: cartões, campos */
+  --c-ink: 29 29 31;         /* label */
+  --c-muted: 110 110 115;    /* secondaryLabel */
+  --c-line: 60 60 67;        /* separator — sempre com opacidade */
+  --c-accent: 0 122 255;     /* systemBlue */
+  --c-perigo: 255 59 48;
+  --c-ok: 36 160 72;
+  --c-aviso: 214 120 0;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI Variable',
+    'Segoe UI', system-ui, sans-serif;
+  --font-display: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI Variable',
+    system-ui, sans-serif;
+
+  --r-sm: 8px;    /* campos */
+  --r-md: 12px;   /* menus, alertas, itens */
+  --r-lg: 18px;   /* cartões, painéis */
+  --r-xl: 26px;   /* janelas: modal, login */
+  --r-pill: 999px;
+
+  /* Material de vidro: fundo translúcido + desfoque + realce na borda. */
+  --vidro: rgb(255 255 255 / 0.66);
+  /* Menus e modais: quase opacos — texto da página atrás não pode
+     competir com o item do menu. */
+  --vidro-forte: rgb(250 250 252 / 0.94);
+  --vidro-borda: rgb(255 255 255 / 0.7);
+  --vidro-filtro: blur(30px) saturate(180%);
+  --sombra-1: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 1px rgb(0 0 0 / 0.04);
+  --sombra-2: 0 8px 28px rgb(0 0 0 / 0.10), 0 2px 6px rgb(0 0 0 / 0.06);
+  --sombra-3: 0 24px 64px rgb(0 0 0 / 0.18), 0 4px 12px rgb(0 0 0 / 0.08);
+
+  --header-h: 56px;
+  --header-margem: 10px;
+}
+
+:root[data-theme='dark'] {
+  --c-canvas: 28 28 30;
+  --c-surface: 44 44 46;
+  --c-ink: 245 245 247;
+  --c-muted: 152 152 157;
+  --c-line: 235 235 245;
+  --c-accent: 10 132 255;
+  --c-perigo: 255 69 58;
+  --c-ok: 48 209 88;
+  --c-aviso: 255 159 10;
+
+  --vidro: rgb(44 44 48 / 0.62);
+  --vidro-forte: rgb(40 40 44 / 0.94);
+  --vidro-borda: rgb(255 255 255 / 0.12);
+  --sombra-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --sombra-2: 0 8px 28px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
+  --sombra-3: 0 24px 64px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.35);
+}
+
+/* ─── Fundo: o vidro só "aparece" se houver o que desfocar atrás ─── */
+body {
+  font-size: 14px;
+  letter-spacing: -0.005em;
+  background:
+    radial-gradient(1100px 620px at 8% -12%, rgb(var(--c-accent) / 0.12), transparent 60%),
+    radial-gradient(900px 560px at 100% 0%, rgb(175 82 222 / 0.08), transparent 60%),
+    rgb(var(--c-canvas));
+  background-attachment: fixed;
+}
+:root[data-theme='dark'] body {
+  background:
+    radial-gradient(1100px 620px at 8% -12%, rgb(var(--c-accent) / 0.18), transparent 60%),
+    radial-gradient(900px 560px at 100% 0%, rgb(191 90 242 / 0.12), transparent 60%),
+    rgb(var(--c-canvas));
+  background-attachment: fixed;
+}
+
+h1, h2, h3, h4 { letter-spacing: -0.02em; }
+::selection { background: rgb(var(--c-accent) / 0.25); color: inherit; }
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.45);
+  border-radius: var(--r-sm);
+}
+::-webkit-scrollbar-thumb { background: rgb(var(--c-line) / 0.28); border-radius: var(--r-pill); }
+
+/* ─── Tipografia: rótulos em caixa normal, sem monoespaçada ─── */
+.kicker, .label, .form-label, thead th, .login-sub, .sino-rodape, .sino-item-quando,
+.pagination-info, .usuario-nome {
+  font-family: var(--font-sans);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.kicker { font-size: 12px; font-weight: 600; color: rgb(var(--c-muted)); }
+.label, .form-label { font-size: 12px; font-weight: 500; color: rgb(var(--c-muted)); }
+thead th { font-size: 12px; font-weight: 600; }
+.page-title, .page-header h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.section-title { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.015em; }
+code { border-radius: 6px; border: 0; background: rgb(var(--c-line) / 0.08); }
+
+/* ─── Botões: pílula; primário no acento ─── */
+.btn {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  border-radius: var(--r-pill);
+  padding: 7px 16px;
+  box-shadow: var(--sombra-1);
+  transition: background-color 150ms var(--ease), filter 150ms var(--ease),
+    box-shadow 150ms var(--ease), transform 80ms var(--ease);
+}
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn-sm { padding: 4px 12px; font-size: 12px; }
+.btn-primary, .btn-orange, .btn-success {
+  background: rgb(var(--c-accent));
+  border: 1px solid rgb(var(--c-accent));
+  color: rgb(255 255 255);
+}
+.btn-primary:hover:not(:disabled), .btn-orange:hover:not(:disabled),
+.btn-success:hover:not(:disabled) {
+  background: rgb(var(--c-accent));
+  color: rgb(255 255 255);
+  filter: brightness(1.08);
+}
+.btn-secondary, .btn-ghost {
+  background: rgb(var(--c-surface));
+  border: 1px solid rgb(var(--c-line) / 0.14);
+  color: rgb(var(--c-ink));
+}
+.btn-secondary:hover:not(:disabled), .btn-ghost:hover:not(:disabled) {
+  background: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
+  filter: brightness(0.97);
+}
+.btn-ghost { box-shadow: none; background: transparent; border-color: transparent; }
+.btn-ghost:hover:not(:disabled) { background: rgb(var(--c-ink) / 0.06); filter: none; }
+.btn-danger {
+  background: rgb(var(--c-perigo) / 0.1);
+  border: 1px solid transparent;
+  color: rgb(var(--c-perigo));
+  box-shadow: none;
+}
+.btn-danger:hover:not(:disabled) { background: rgb(var(--c-perigo)); color: rgb(255 255 255); }
+.btn-link, .btn-danger-link { box-shadow: none; text-transform: none; letter-spacing: 0; }
+.btn-link { color: rgb(var(--c-accent)); }
+
+/* ─── Campos ─── */
+.field, .input, .form-control,
+select:not([class]), input:not([class]):not([type='checkbox']):not([type='radio']):not([type='file']),
+textarea:not([class]) {
+  background-color: rgb(var(--c-surface));
+  border: 1px solid rgb(var(--c-line) / 0.16);
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.03);
+  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+.field:focus, .input:focus, .form-control:focus,
+select:not([class]):focus, input:not([class]):focus, textarea:not([class]):focus {
+  border-color: rgb(var(--c-accent));
+  box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.25);
+}
+input[type='checkbox'], input[type='radio'] { accent-color: rgb(var(--c-accent)); }
+
+/* ─── Superfícies ─── */
+.card, .filter-bar, .upload-queue-panel, .json-box {
+  background: rgb(var(--c-surface));
+  border: 1px solid rgb(var(--c-line) / 0.08);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sombra-1);
+}
+/* Filtros dentro de um cartão: faixa suave, não uma caixa dentro da caixa. */
+.card .filter-bar { border: 0; box-shadow: none; background: rgb(var(--c-ink) / 0.03); }
+
+/* Alinhamento: campo, select e botão com a MESMA altura, e nenhum grupo de
+   formulário empurrando a linha para cima dentro de filtros e formulários em
+   linha (antes só os `.filter-item` zeravam a margem — o campo "Nome" subia). */
+.field, .input, .form-control,
+select:not([class]), input:not([class]):not([type='checkbox']):not([type='radio']):not([type='file']) {
+  min-height: 36px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+textarea.field, textarea.input, textarea.form-control, textarea:not([class]) { min-height: 72px; }
+.btn {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-sm { min-height: 28px; }
+.filter-bar .form-group, .form-inline .form-group, .search-bar .form-group { margin-bottom: 0; }
+.filter-bar, .form-inline, .search-bar { align-items: flex-end; }
+.table-wrap, .tabela-rolavel { border-radius: var(--r-md); }
+tbody tr:hover { background: rgb(var(--c-accent) / 0.05); }
+.empty-state { border-radius: var(--r-md); border-color: rgb(var(--c-line) / 0.18); }
+.drop-zone { border-radius: var(--r-lg); background: rgb(var(--c-surface) / 0.6); }
+.drop-zone:hover { border-color: rgb(var(--c-accent)); background: rgb(var(--c-accent) / 0.05); }
+.file-item, .timeline-content, .comentario, .notificacao { border-radius: var(--r-md); }
+.filete { border-radius: var(--r-pill); }
+
+/* ─── Badges, chips e alertas: preenchimento suave, sem borda ─── */
+.badge {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 2px 9px;
+  background: rgb(var(--c-ink) / 0.07);
+  color: rgb(var(--c-ink));
+}
+.badge-blue { background: rgb(var(--c-accent) / 0.12); color: rgb(var(--c-accent)); }
+.badge-green { background: rgb(var(--c-ok) / 0.14); color: rgb(var(--c-ok)); }
+.badge-orange { background: rgb(var(--c-aviso) / 0.15); color: rgb(var(--c-aviso)); }
+.badge-red { background: rgb(var(--c-perigo) / 0.12); color: rgb(var(--c-perigo)); }
+.badge-gray { background: rgb(var(--c-ink) / 0.07); color: rgb(var(--c-muted)); }
+
+.chip { border-radius: var(--r-pill); }
+.chip-ativo { background: rgb(var(--c-accent)); border-color: rgb(var(--c-accent)); color: rgb(255 255 255); }
+
+.alert {
+  border: 0;
+  border-left: 0;
+  border-radius: var(--r-md);
+  background: rgb(var(--c-ink) / 0.05);
+}
+.alert-info { background: rgb(var(--c-accent) / 0.1); }
+.alert-success { background: rgb(var(--c-ok) / 0.12); }
+.alert-orange { background: rgb(var(--c-aviso) / 0.13); }
+.alert-error { background: rgb(var(--c-perigo) / 0.1); }
+
+/* ─── Abas: controle segmentado ─── */
+.glass-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(var(--c-ink) / 0.07);
+}
+.glass-tab-btn {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  border: 0;
+  border-radius: 8px;
+  padding: 5px 14px;
+  margin: 0;
+  color: rgb(var(--c-ink));
+}
+.glass-tab-btn.tab-active {
+  background: rgb(var(--c-surface));
+  border: 0;
+  box-shadow: var(--sombra-1), 0 0 0 0.5px rgb(var(--c-line) / 0.1);
+}
+:root[data-theme='dark'] .glass-tab-btn.tab-active { background: rgb(99 99 102); }
+
+/* ─── Paginação e spinner ─── */
+.pagination-btn { border-radius: var(--r-pill); }
+.spinner { border-top-color: rgb(var(--c-accent)); }
+.status-dot { border-radius: 50%; }
+
+/* ─── Modal: janela de vidro ─── */
+.modal-overlay { background: rgb(0 0 0 / 0.25); backdrop-filter: blur(4px); }
+.modal, .confirm-modal {
+  background: var(--vidro-forte);
+  backdrop-filter: var(--vidro-filtro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--r-xl);
+  box-shadow: var(--sombra-3);
+}
+.modal-close { border-radius: var(--r-pill); }
+
+/* ═══════════════════════════ Layout ═══════════════════════════ */
+
+/* Header: barra de ferramentas de vidro flutuando sobre o conteúdo. */
+.app-header, .app-header.rolado {
+  inset: var(--header-margem) var(--header-margem) auto var(--header-margem);
+  max-width: calc(var(--container) + 2 * var(--gutter));
+  margin: 0 auto;
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--r-lg);
+  background: var(--vidro);
+  backdrop-filter: var(--vidro-filtro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  box-shadow: var(--sombra-2);
+}
+.app-header .container { padding: 0 14px 0 18px; }
+.app-main { padding-top: calc(var(--header-h) + var(--header-margem) + 32px); }
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+/* Ícone de app: quadrado arredondado com gradiente do acento. */
+.wordmark-marca {
+  width: 24px; height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: linear-gradient(160deg, rgb(90 170 255), rgb(var(--c-accent)) 55%, rgb(0 88 208));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), var(--sombra-1);
+}
+.wordmark-marca::after {
+  inset: 7px 6px auto 6px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: rgb(255 255 255);
+  box-shadow: 0 4px 0 rgb(255 255 255), 0 8px 0 rgb(255 255 255 / 0.6);
+}
+
+/* Itens da navegação: pílulas; a ativa ganha preenchimento, não sublinhado. */
+.nav-principal { align-items: center; gap: 2px; }
+.nav-gatilho, .nav-link {
+  height: auto;
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: rgb(var(--c-ink) / 0.82);
+  border: 0;
+  border-radius: var(--r-pill);
+}
+.nav-gatilho:hover, .nav-link:hover, .nav-gatilho[aria-expanded='true'] {
+  color: rgb(var(--c-ink));
+  background: rgb(var(--c-ink) / 0.06);
+}
+.nav-grupo.ativo > .nav-gatilho, .nav-link.active {
+  color: rgb(var(--c-ink));
+  background: rgb(var(--c-ink) / 0.09);
+  border: 0;
+}
+.nav-seta { font-size: 9px; opacity: 0.6; }
+
+/* Menu suspenso de vidro; item em destaque no acento, como no macOS. */
+.nav-menu, .sino-painel {
+  top: calc(100% + 8px);
+  padding: 6px;
+  border: 1px solid var(--vidro-borda);
+  border-radius: 14px;
+  background: var(--vidro-forte);
+  backdrop-filter: var(--vidro-filtro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  box-shadow: var(--sombra-3);
+}
+/* Ponte invisível sobre o vão entre o botão e o menu: sem ela o mouse sai
+   do grupo ao atravessar os 8px e o menu fecha antes de ser alcançado. */
+.nav-menu::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0 auto 0;
+  height: 12px;
+}
+.sino-painel { padding: 0; overflow: hidden; }
+.nav-menu-item {
+  border: 0;
+  border-left: 0;
+  border-radius: 8px;
+  padding: 7px 12px;
+  color: rgb(var(--c-ink));
+}
+.nav-menu-item:hover, .nav-menu-item:focus-visible {
+  background: rgb(var(--c-accent));
+  color: rgb(255 255 255);
+  box-shadow: none;
+}
+.nav-menu-item:hover small, .nav-menu-item:focus-visible small { color: rgb(255 255 255 / 0.8); }
+.nav-menu-item.active { border-left: 0; font-weight: 600; }
+
+.header-ferramentas .busca-global .input {
+  border-radius: var(--r-pill);
+  background: rgb(var(--c-ink) / 0.06);
+  border-color: transparent;
+  box-shadow: none;
+  padding: 6px 14px;
+}
+.header-ferramentas .busca-global .input:focus {
+  background: rgb(var(--c-surface));
+  border-color: rgb(var(--c-accent));
+  box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.25);
+}
+.icone-btn, .sino-btn {
+  width: 32px; height: 32px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+}
+.icone-btn:hover, .sino-btn:hover { background: rgb(var(--c-ink) / 0.07); }
+.sino-badge {
+  border-radius: var(--r-pill);
+  background: rgb(var(--c-perigo));
+  color: rgb(255 255 255);
+}
+.sino-item { border-left: 0; }
+.sino-item.nao-lida { background: rgb(var(--c-accent) / 0.06); }
+
+/* Menu móvel: folha de vidro abaixo da barra. */
+@media (max-width: 1023px) {
+  .menu-mobile {
+    inset: calc(var(--header-h) + var(--header-margem) + 6px) var(--header-margem) var(--header-margem);
+    border-radius: var(--r-lg);
+    border: 1px solid var(--vidro-borda);
+    background: var(--vidro-forte);
+    backdrop-filter: var(--vidro-filtro);
+    -webkit-backdrop-filter: var(--vidro-filtro);
+    box-shadow: var(--sombra-3);
+  }
+}
+
+/* Login: janela de vidro no centro. */
+.login-card {
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--r-xl);
+  background: var(--vidro-forte);
+  backdrop-filter: var(--vidro-filtro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  box-shadow: var(--sombra-3);
+}
+.login-brand { text-transform: none; letter-spacing: -0.02em; font-weight: 700; font-size: 26px; }
+.login-sub { font-size: 13px; }
+
+/* Movimento reduzido também tira o desfoque (custo de GPU). */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --vidro: rgb(var(--c-surface)); --vidro-forte: rgb(var(--c-surface)); }
+}
+
+/* ─── Chat: bolhas e compositor no material do sistema ─── */
+.chat-bolha-usuario { color: rgb(255 255 255); }
+.chat-bolha-ia { box-shadow: var(--sombra-1); }
+.chat-compositor {
+  background: var(--vidro-forte);
+  backdrop-filter: var(--vidro-filtro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  border-color: var(--vidro-borda);
+  box-shadow: var(--sombra-2);
+}
+.chat-compositor:focus-within { box-shadow: var(--sombra-2), 0 0 0 3px rgb(var(--c-accent) / 0.25); }
+.chat-sugestao { box-shadow: var(--sombra-1); }

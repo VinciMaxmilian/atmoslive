@@ -1,0 +1,101 @@
+/* ─── Base: reset, tipografia, foco, tabelas ─────────────────────────── */
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(var(--c-ink));
+  background: rgb(var(--c-canvas));
+  min-height: 100vh;
+  transition: background-color 300ms var(--ease), color 300ms var(--ease);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Halo sutil só no escuro — sem preto absoluto. */
+:root[data-theme='dark'] body {
+  background-image: radial-gradient(ellipse at top, rgb(38 54 92 / 0.28), transparent 60%);
+  background-attachment: fixed;
+}
+
+h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.01em; font-weight: 600; }
+
+a { color: inherit; text-underline-offset: 3px; }
+a:hover { text-decoration-color: rgb(var(--c-ink)); }
+
+::selection { background: rgb(var(--c-ink)); color: rgb(var(--c-canvas)); }
+
+:focus { outline: none; }
+:focus-visible {
+  outline: 1px solid rgb(var(--c-ink));
+  outline-offset: 2px;
+}
+
+/* Barra de rolagem tematizada */
+* { scrollbar-width: thin; scrollbar-color: rgb(var(--c-line) / 0.3) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgb(var(--c-line) / 0.25); }
+::-webkit-scrollbar-track { background: transparent; }
+
+code, pre, kbd {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+code {
+  border: 1px solid rgb(var(--c-line) / 0.15);
+  padding: 1px 6px;
+}
+
+hr { border: 0; border-top: 1px solid rgb(var(--c-line) / 0.1); margin: 20px 0; }
+
+/* ─── Tabelas ─── */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+thead th {
+  text-align: left;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: rgb(var(--c-muted));
+  border-bottom: 1px solid rgb(var(--c-line) / 0.2);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 11px 12px;
+  border-bottom: 1px solid rgb(var(--c-line) / 0.1);
+  vertical-align: middle;
+}
+
+tbody tr { transition: background-color 200ms var(--ease); }
+tbody tr:hover { background: rgb(var(--c-line) / 0.04); }
+
+/* ─── Movimento reduzido: sem animação nem transição ─── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Controles sem classe (telas antigas) seguem o mesmo traço dos campos. */
+select:not([class]), input:not([class]):not([type='checkbox']):not([type='radio']):not([type='file']),
+textarea:not([class]) {
+  font: inherit;
+  color: rgb(var(--c-ink));
+  background: transparent;
+  border: 1px solid rgb(var(--c-line) / 0.2);
+  border-radius: 0;
+  padding: 7px 10px;
+}
+select:not([class]):focus, input:not([class]):focus, textarea:not([class]):focus {
+  border-color: rgb(var(--c-ink));
+}

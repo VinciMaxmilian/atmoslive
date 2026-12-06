@@ -130,7 +130,15 @@ services:
     ports:
       - "8080:8080"
 
-  # O frontend (Vite) entra aqui quando a interface for feita.
+  # Interface (Vite + React, servida pelo nginx). Também faz o proxy de /api
+  # e de /webhook para o backend: em produção, só esta porta fica exposta.
+  frontend:
+    build: ./frontend
+    ports:
+      - "${WEB_PORT:-5173}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
 
 volumes:
   db_data:

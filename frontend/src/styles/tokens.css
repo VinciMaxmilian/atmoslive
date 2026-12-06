@@ -1,0 +1,49 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Tokens do sistema visual — monocromático, editorial/técnico.
+
+   Cores em canais RGB, para compor com opacidade: rgb(var(--c-line) / .15).
+   Regra: componentes usam SÓ estes tokens. Nada de #hex nem nome de cor.
+
+   Tema claro (padrão) quente; escuro azulado. Trocar o tema é trocar estas
+   variáveis — nenhuma outra regra muda.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --c-canvas: 234 225 209;   /* fundo da página */
+  --c-surface: 224 213 194;  /* cartões, faixas alternadas */
+  --c-ink: 33 26 19;         /* texto principal, botão primário */
+  --c-muted: 92 79 63;       /* texto secundário, rótulos */
+  --c-line: 42 33 25;        /* bordas — sempre com opacidade */
+
+  /* Desvio consciente do monocromático: um sistema operacional precisa
+     distinguir erro, sucesso e alerta. Tons baixos, usados só em estado
+     (alerta, badge, número de atraso), nunca em decoração. */
+  --c-perigo: 150 42 30;
+  --c-ok: 48 98 56;
+  --c-aviso: 138 92 22;
+
+  --font-sans: -apple-system, 'SF Pro Text', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  --header-h: 64px;
+  --container: 1240px;
+  --gutter: 24px;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --c-canvas: 9 13 24;
+  --c-surface: 16 21 36;
+  --c-ink: 244 246 251;
+  --c-muted: 142 153 176;
+  --c-line: 226 232 240;
+
+  --c-perigo: 240 132 116;
+  --c-ok: 138 204 146;
+  --c-aviso: 228 184 104;
+
+  color-scheme: dark;
+}

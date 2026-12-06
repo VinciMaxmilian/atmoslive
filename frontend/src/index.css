@@ -1,0 +1,15 @@
+/* Ponto de entrada dos estilos. Cada arquivo tem um assunto:
+
+   tokens.css      cores (claro e escuro), fontes, medidas
+   base.css        reset, tipografia, foco, tabelas, movimento reduzido
+   components.css  botões, campos, cartões, badges, alertas, abas, modal...
+   layout.css      header fixo, menus, contêiner, login
+   macos.css       tema macOS (Liquid Glass): redefine tokens e o desenho
+                   dos componentes. Sem ele, volta o visual monocromático.
+
+   Regra: só tokens de cor. Ver docs/frontend.md. */
+@import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/components.css';
+@import './styles/layout.css';
+@import './styles/macos.css';
