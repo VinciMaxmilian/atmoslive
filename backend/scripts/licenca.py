@@ -5,7 +5,7 @@ A chave privada nunca vai para a instalação do cliente; só a pública
 
     python scripts/licenca.py chaves --saida ./chaves
     python scripts/licenca.py emitir --chave ./chaves/privada.pem \\
-        --org "Metalúrgica X" --modulos documentos,pessoas \\
+        --org "Metalúrgica X" --plano profissional \\
         --limite usuarios=20 --limite pessoas=300 --dias 365
 """
 import argparse
@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from atmos.plataforma import licenca  # noqa: E402
+from atmos.plataforma.catalogo import PLANOS  # noqa: E402
 
 
 def main() -> None:
@@ -25,9 +26,9 @@ def main() -> None:
     e = sub.add_parser("emitir", help="emite um token de licença")
     e.add_argument("--chave", required=True, help="arquivo PEM da chave privada")
     e.add_argument("--org", required=True)
-    e.add_argument("--modulos", required=True, help="documentos,pessoas,atendimento")
+    e.add_argument("--plano", required=True, choices=list(PLANOS),
+                   help="essencial | profissional | completo | premium")
     e.add_argument("--limite", action="append", default=[], help="metrica=valor (repetível)")
-    e.add_argument("--integracoes", choices=["sim", "nao"], default=None)
     e.add_argument("--dias", type=int, default=365)
     a = ap.parse_args()
 
@@ -45,10 +46,8 @@ def main() -> None:
     for item in a.limite:
         k, _, v = item.partition("=")
         limites[k.strip()] = int(v)
-    token = licenca.emitir(Path(a.chave).read_text(), organizacao=a.org,
-                           modulos=[m.strip() for m in a.modulos.split(",") if m.strip()],
-                           limites=limites, validade_dias=a.dias,
-                           integracoes=None if a.integracoes is None else a.integracoes == "sim")
+    token = licenca.emitir(Path(a.chave).read_text(), organizacao=a.org, plano=a.plano,
+                           limites=limites, validade_dias=a.dias)
     print(token)
 
 

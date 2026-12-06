@@ -33,10 +33,9 @@ from atmos.pessoas.models import (  # noqa: F401
     Unidade,
 )
 from atmos.plataforma.models import (  # noqa: F401
-    DescontoPlano,
-    ModuloAtivo,
     Organizacao,
     PrecoModulo,
+    PrecoPlano,
     Rotulo,
     UsoMensal,
 )

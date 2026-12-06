@@ -7,15 +7,15 @@ from atmos.plataforma import licenca as lic
 from atmos.plataforma import rotulos as rot
 from atmos.plataforma import service
 from atmos.plataforma.acesso import codigos_do_usuario, eh_admin, exige_permissao
-from atmos.plataforma.catalogo import MODULOS, ORDEM_MODULOS, PLANOS
-from atmos.plataforma.models import DescontoPlano, PrecoModulo
+from atmos.plataforma.catalogo import MODULOS, ORDEM_MODULOS, ORDEM_PLANOS, PLANOS
+from atmos.plataforma.models import PrecoModulo, PrecoPlano
 from atmos.plataforma.permissoes import PERMISSOES_MODULOS, PLATAFORMA_ADMIN
 from atmos.plataforma.schemas import (
-    DescontoIn,
     LicencaIn,
-    ModuloUpdate,
     OrganizacaoUpdate,
-    PrecoIn,
+    PlanoIn,
+    PrecoModuloIn,
+    PrecoPlanoIn,
     RotuloIn,
 )
 from auth import get_current_user
@@ -31,8 +31,14 @@ admin = exige_permissao(PLATAFORMA_ADMIN)
 
 def _org_dict(org) -> dict:
     return {"nome": org.nome, "documento": org.documento, "segmento": org.segmento,
-            "email_contato": org.email_contato, "telefone": org.telefone,
-            "integracoes_liberadas": org.integracoes_liberadas}
+            "email_contato": org.email_contato, "telefone": org.telefone}
+
+
+def _plano_dict(p) -> dict | None:
+    if p is None:
+        return None
+    return {"chave": p.chave, "nome": p.nome, "nivel": p.nivel, "modulos": list(p.modulos),
+            "ia": p.ia, "descricao": p.descricao}
 
 
 @router.get("")
@@ -47,7 +53,8 @@ def estado(db: Session = Depends(get_db), user: User = Depends(get_current_user)
         "modulos": [{"chave": m.chave, "nome": m.nome, "origem": m.origem,
                      "descricao": m.descricao, "ativo": m.chave in ativos}
                     for m in (MODULOS[c] for c in ORDEM_MODULOS)],
-        "plano": {"chave": plano.chave, "nome": plano.nome} if plano else None,
+        "plano": _plano_dict(plano),
+        "recursos": {"ia": service.ia_ativa(db)},
         "integracoes": service.integracoes(db),
         "rotulos": rot.efetivos(db, org.segmento),
         "usuario": {
@@ -78,25 +85,25 @@ def listar_modulos(db: Session = Depends(get_db), _=Depends(get_current_user)):
              "ativo": c in ativos} for c in ORDEM_MODULOS]
 
 
-@router.put("/modulos/{chave}")
-def definir_modulo(chave: str, data: ModuloUpdate, db: Session = Depends(get_db),
-                   user: User = Depends(admin)):
-    try:
-        service.definir_modulo(db, chave, data.ativo, user.id)
-    except service.OperacaoInvalida as e:
-        raise HTTPException(400, str(e)) from None
-    registrar(db, Action.CONFIGURACAO, user=user, entity_type="modulo",
-              metadata={"modulo": chave, "ativo": data.ativo})
-    return {"modulos": service.modulos_ativos(db),
-            "plano": getattr(service.plano_atual(db), "chave", None)}
-
-
 @router.get("/planos")
 def planos(db: Session = Depends(get_db), _=Depends(get_current_user)):
-    descontos = {d.plano: str(d.percentual) for d in db.query(DescontoPlano).all()}
-    return [{"chave": p.chave, "nome": p.nome, "modulos": p.modulos,
-             "desconto_percentual": descontos.get(p.chave, str(p.desconto_padrao)),
-             "integracoes": p.integracoes} for p in PLANOS.values()]
+    precos = {p.plano: str(p.valor_mensal) for p in db.query(PrecoPlano).all()}
+    atual = service.plano_atual(db)
+    return [_plano_dict(PLANOS[c]) | {"valor_mensal": precos.get(c, "0.00"),
+                                      "atual": bool(atual and atual.chave == c)}
+            for c in ORDEM_PLANOS]
+
+
+@router.put("/plano")
+def definir_plano(data: PlanoIn, db: Session = Depends(get_db), user: User = Depends(admin)):
+    antes = getattr(service.plano_atual(db), "chave", None)
+    try:
+        plano = service.definir_plano(db, data.plano, user.id)
+    except service.OperacaoInvalida as e:
+        raise HTTPException(400, str(e)) from None
+    registrar(db, Action.CONFIGURACAO, user=user, entity_type="plano",
+              before={"plano": antes}, after={"plano": plano.chave})
+    return _plano_dict(plano) | {"modulos_ativos": service.modulos_ativos(db)}
 
 
 @router.get("/licenca")
@@ -133,36 +140,48 @@ def fatura(db: Session = Depends(get_db), _=Depends(admin)):
     return service.fatura_estimada(db)
 
 
-@router.put("/precos/{modulo}")
-def definir_preco(modulo: str, data: PrecoIn, db: Session = Depends(get_db),
-                  user: User = Depends(admin)):
-    if modulo not in MODULOS:
-        raise HTTPException(404, "Módulo desconhecido")
+def _so_modo_livre() -> None:
     if not lic.modo_livre():
         raise HTTPException(400, "Preços de instalação licenciada são do fornecedor")
-    p = db.get(PrecoModulo, modulo) or PrecoModulo(modulo=modulo)
-    p.valor_base, p.valor_unidade, p.franquia = data.valor_base, data.valor_unidade, data.franquia
-    db.add(p)
-    db.commit()
-    registrar(db, Action.CONFIGURACAO, user=user, entity_type="preco",
-              metadata={"modulo": modulo, **data.model_dump(mode="json")})
-    return {"modulo": modulo, **data.model_dump(mode="json")}
 
 
-@router.put("/descontos/{plano}")
-def definir_desconto(plano: str, data: DescontoIn, db: Session = Depends(get_db),
-                     user: User = Depends(admin)):
+@router.get("/precos")
+def ver_precos(db: Session = Depends(get_db), _=Depends(admin)):
+    return {
+        "planos": {p.plano: str(p.valor_mensal) for p in db.query(PrecoPlano).all()},
+        "modulos": {p.modulo: {"valor_unidade": str(p.valor_unidade), "franquia": p.franquia}
+                    for p in db.query(PrecoModulo).all()},
+    }
+
+
+@router.put("/precos/planos/{plano}")
+def definir_preco_plano(plano: str, data: PrecoPlanoIn, db: Session = Depends(get_db),
+                        user: User = Depends(admin)):
     if plano not in PLANOS:
         raise HTTPException(404, "Plano desconhecido")
-    if not lic.modo_livre():
-        raise HTTPException(400, "Descontos de instalação licenciada são do fornecedor")
-    d = db.get(DescontoPlano, plano) or DescontoPlano(plano=plano)
-    d.percentual = data.percentual
-    db.add(d)
+    _so_modo_livre()
+    p = db.get(PrecoPlano, plano) or PrecoPlano(plano=plano)
+    p.valor_mensal = data.valor_mensal
+    db.add(p)
     db.commit()
-    registrar(db, Action.CONFIGURACAO, user=user, entity_type="desconto",
-              metadata={"plano": plano, "percentual": str(data.percentual)})
-    return {"plano": plano, "percentual": str(data.percentual)}
+    registrar(db, Action.CONFIGURACAO, user=user, entity_type="preco_plano",
+              metadata={"plano": plano, "valor_mensal": str(data.valor_mensal)})
+    return {"plano": plano, "valor_mensal": str(data.valor_mensal)}
+
+
+@router.put("/precos/modulos/{modulo}")
+def definir_preco_modulo(modulo: str, data: PrecoModuloIn, db: Session = Depends(get_db),
+                         user: User = Depends(admin)):
+    if modulo not in MODULOS:
+        raise HTTPException(404, "Módulo desconhecido")
+    _so_modo_livre()
+    p = db.get(PrecoModulo, modulo) or PrecoModulo(modulo=modulo)
+    p.valor_unidade, p.franquia = data.valor_unidade, data.franquia
+    db.add(p)
+    db.commit()
+    registrar(db, Action.CONFIGURACAO, user=user, entity_type="preco_modulo",
+              metadata={"modulo": modulo, **data.model_dump(mode="json")})
+    return {"modulo": modulo, **data.model_dump(mode="json")}
 
 
 @router.get("/rotulos")

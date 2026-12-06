@@ -22,7 +22,9 @@ from atmos.atendimento.models import (
     PedidoAtendimento,
     TrechoConhecimento,
 )
+from atmos.plataforma import service as plataforma
 from atmos.plataforma.acesso import exige_permissao
+from atmos.plataforma.deps import exige_ia
 from atmos.plataforma.permissoes import (
     ATENDIMENTO_CONFIGURAR,
     ATENDIMENTO_LER,
@@ -81,6 +83,7 @@ def resumo(db: Session = Depends(get_db), _=Depends(ler)):
         "avaliacao_media": round(float(media), 2) if media is not None else None,
         "pedidos_abertos": db.query(PedidoAtendimento).filter_by(status="aberto").count(),
         "canal": canais.modo(),
+        "ia": plataforma.ia_ativa(db),
     }
 
 
@@ -185,7 +188,6 @@ def atribuir(conversa_id: int, data: s.AtribuirIn, db: Session = Depends(get_db)
 def vincular_pessoa(conversa_id: int, data: s.VincularPessoaIn, db: Session = Depends(get_db),
                     _=Depends(responder)):
     """Liga a conversa a uma pessoa do cadastro (integração atendimento_pessoas)."""
-    from atmos.plataforma import service as plataforma
 
     if not plataforma.integracao_ativa(db, "atendimento_pessoas"):
         raise HTTPException(402, "Integração indisponível nesta instalação: atendimento_pessoas")
@@ -199,7 +201,7 @@ def vincular_pessoa(conversa_id: int, data: s.VincularPessoaIn, db: Session = De
     return _out(db, c)
 
 
-@router.post("/testar")
+@router.post("/testar", dependencies=[Depends(exige_ia())])
 def testar(data: s.TesteIn, db: Session = Depends(get_db), user: User = Depends(configurar)):
     """Conversa com o assistente pelo painel (canal interno), para testar o prompt."""
     r = motor.receber(db, contato=f"interno:{user.id}:{data.contato}", texto=data.texto,
@@ -350,12 +352,12 @@ def _indexar_async(base_id: int) -> None:
     tarefas.indexar_conhecimento.delay(base_id)
 
 
-@router.get("/conhecimento", response_model=list[s.ConhecimentoOut])
+@router.get("/conhecimento", dependencies=[Depends(exige_ia())], response_model=list[s.ConhecimentoOut])
 def listar_conhecimento(db: Session = Depends(get_db), _=Depends(ler)):
     return [_conhecimento_out(db, b) for b in db.query(BaseConhecimento).order_by(BaseConhecimento.id.desc()).all()]
 
 
-@router.get("/conhecimento/{base_id:int}")
+@router.get("/conhecimento/{base_id:int}", dependencies=[Depends(exige_ia())])
 def ver_conhecimento(base_id: int, db: Session = Depends(get_db), _=Depends(ler)):
     b = db.get(BaseConhecimento, base_id)
     if b is None:
@@ -363,7 +365,7 @@ def ver_conhecimento(base_id: int, db: Session = Depends(get_db), _=Depends(ler)
     return _conhecimento_out(db, b) | {"texto": b.texto}
 
 
-@router.post("/conhecimento", response_model=s.ConhecimentoOut, status_code=201)
+@router.post("/conhecimento", dependencies=[Depends(exige_ia())], response_model=s.ConhecimentoOut, status_code=201)
 def criar_conhecimento(data: s.ConhecimentoIn, db: Session = Depends(get_db), _=Depends(configurar)):
     b = conhecimento.criar(db, data.titulo, data.texto)
     _indexar_async(b.id)
@@ -371,7 +373,7 @@ def criar_conhecimento(data: s.ConhecimentoIn, db: Session = Depends(get_db), _=
     return _conhecimento_out(db, b)
 
 
-@router.post("/conhecimento/upload", response_model=s.ConhecimentoOut, status_code=201)
+@router.post("/conhecimento/upload", dependencies=[Depends(exige_ia())], response_model=s.ConhecimentoOut, status_code=201)
 def enviar_conhecimento(arquivo: UploadFile = File(...), titulo: Optional[str] = Form(None),
                         db: Session = Depends(get_db), _=Depends(configurar)):
     import config as cfg_app
@@ -398,7 +400,7 @@ def enviar_conhecimento(arquivo: UploadFile = File(...), titulo: Optional[str] =
     return _conhecimento_out(db, b)
 
 
-@router.post("/conhecimento/{base_id:int}/reindexar", response_model=s.ConhecimentoOut)
+@router.post("/conhecimento/{base_id:int}/reindexar", dependencies=[Depends(exige_ia())], response_model=s.ConhecimentoOut)
 def reindexar(base_id: int, db: Session = Depends(get_db), _=Depends(configurar)):
     b = db.get(BaseConhecimento, base_id)
     if b is None:
@@ -410,7 +412,7 @@ def reindexar(base_id: int, db: Session = Depends(get_db), _=Depends(configurar)
     return _conhecimento_out(db, b)
 
 
-@router.delete("/conhecimento/{base_id:int}", status_code=204)
+@router.delete("/conhecimento/{base_id:int}", dependencies=[Depends(exige_ia())], status_code=204)
 def excluir_conhecimento(base_id: int, db: Session = Depends(get_db), _=Depends(configurar)):
     b = db.get(BaseConhecimento, base_id)
     if b is None:

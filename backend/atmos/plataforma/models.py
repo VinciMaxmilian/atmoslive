@@ -1,8 +1,7 @@
-"""Tabelas da plataforma: a organização dona da instalação, os módulos
-ligados, preços, rótulos e o histórico de uso medido."""
+"""Tabelas da plataforma: a organização dona da instalação, o plano, preços,
+rótulos e o histórico de uso medido."""
 from sqlalchemy import (
     JSON,
-    Boolean,
     Column,
     DateTime,
     Integer,
@@ -29,43 +28,36 @@ class Organizacao(Base):
     segmento = Column(String(20), nullable=False, default="empresa")
     email_contato = Column(String(200), nullable=True)
     telefone = Column(String(30), nullable=True)
+    # Plano contratado em modo livre (com licença, vale o plano da licença).
+    plano = Column(String(20), nullable=False, default="premium")
+    alterado_por_id = Column(Integer, nullable=True)
     # Token da licença (JWT EdDSA emitido pelo fornecedor). Vazio = modo livre.
     licenca_token = Column(Text, nullable=True)
-    # Sobrescreve a regra do plano (integrações só no Completo). NULL = segue o plano.
-    integracoes_liberadas = Column(Boolean, nullable=True)
     criado_em = Column(DateTime, default=utcnow, nullable=False)
     atualizado_em = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
-class ModuloAtivo(Base):
-    __tablename__ = "atmos_modulos"
+class PrecoPlano(Base):
+    """Mensalidade de referência de cada plano (proposta, a definir pelo comercial)."""
 
-    modulo = Column(String(30), primary_key=True)
-    ativo = Column(Boolean, nullable=False, default=False)
-    alterado_em = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
-    alterado_por_id = Column(Integer, nullable=True)
+    __tablename__ = "atmos_precos_plano"
+
+    plano = Column(String(20), primary_key=True)
+    valor_mensal = Column(Numeric(12, 2), nullable=False, default=0)
 
 
 class PrecoModulo(Base):
-    """Preço de referência de cada módulo (proposta, a definir pelo comercial).
+    """Excedente por módulo, na métrica com que ele cobra.
 
-    Fatura = valor_base + max(0, uso - franquia) * valor_unidade, somado por
-    módulo, menos o desconto do plano.
+    Fatura = mensalidade do plano + Σ max(0, uso - franquia) × valor_unidade
+    dos módulos do plano.
     """
 
     __tablename__ = "atmos_precos"
 
     modulo = Column(String(30), primary_key=True)
-    valor_base = Column(Numeric(12, 2), nullable=False, default=0)
     valor_unidade = Column(Numeric(12, 2), nullable=False, default=0)
     franquia = Column(Integer, nullable=False, default=0)
-
-
-class DescontoPlano(Base):
-    __tablename__ = "atmos_descontos_plano"
-
-    plano = Column(String(20), primary_key=True)
-    percentual = Column(Numeric(5, 2), nullable=False, default=0)
 
 
 class Rotulo(Base):

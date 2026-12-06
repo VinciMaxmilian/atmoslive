@@ -11,7 +11,7 @@ from atmos.atendimento.router import router as atendimento_router
 from atmos.integracoes.router import router as integracoes_atmos_router
 from atmos.pessoas.router import router as pessoas_router
 from atmos.plataforma.catalogo import ATENDIMENTO, DOCUMENTOS, PESSOAS
-from atmos.plataforma.deps import exige_modulo
+from atmos.plataforma.deps import exige_ia, exige_modulo
 from atmos.plataforma.router import router as plataforma_router
 from atmos.plataforma.semente import semear as semear_plataforma
 from auth import hash_password
@@ -194,8 +194,9 @@ _documentos(formularios_router)
 _documentos(processos_router)
 _documentos(antivirus_router)
 _documentos(engenharia_router)   # FASES 50–53
-_documentos(ia_router, Depends(exige_flag("ia")))  # FASES 71–79 (+ flag, FASE 96)
-_documentos(mcp_router)          # P6: MCP para sistemas externos
+# IA do Documentos: só no plano Premium (IA em tudo) e com a flag ligada.
+_documentos(ia_router, Depends(exige_ia()), Depends(exige_flag("ia")))  # FASES 71–79 (+ flag, FASE 96)
+_documentos(mcp_router, Depends(exige_ia()))  # P6: MCP para clientes de IA externos (Premium)
 _documentos(transferencia_router)  # FASES 57/58/83: importação, exportação, migração
 _documentos(templates_projeto_router)  # FASE 81: templates de projeto
 

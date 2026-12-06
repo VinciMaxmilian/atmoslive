@@ -59,4 +59,4 @@ def montar(db: Session, user: User) -> dict:
 
     plano = plataforma.plano_atual(db)
     return {"modulos": ativos, "plano": plano.chave if plano else None,
-            "cartoes": cartoes, "alertas": alertas}
+            "ia": plataforma.ia_ativa(db), "cartoes": cartoes, "alertas": alertas}

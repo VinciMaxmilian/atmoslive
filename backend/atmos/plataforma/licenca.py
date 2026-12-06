@@ -1,13 +1,13 @@
 """Licença da instalação.
 
 A instalação roda na máquina do cliente, com o banco do cliente: qualquer
-coisa gravada só no banco (módulos ligados, limites) o próprio cliente poderia
+coisa gravada só no banco (plano, limites) o próprio cliente poderia
 mudar. Por isso, quando há uma chave pública configurada, módulos e limites
 vêm de um token assinado pelo fornecedor (JWT EdDSA/Ed25519). A chave privada
 nunca está na instalação — fica com quem emite (ver `scripts/licenca.py`).
 
 Sem `ATMOS_LICENCA_CHAVE_PUBLICA` a instalação está em **modo livre**: o
-administrador liga e desliga módulos à vontade (desenvolvimento, demonstração,
+administrador escolhe o plano à vontade (desenvolvimento, demonstração,
 instalação própria).
 """
 from dataclasses import dataclass, field
@@ -17,7 +17,7 @@ from typing import Optional
 import jwt
 
 import config
-from atmos.plataforma.catalogo import LIMITES, MODULOS
+from atmos.plataforma.catalogo import LIMITES, PLANOS
 
 EMISSOR = "atmos"
 
@@ -29,18 +29,18 @@ class LicencaInvalida(ValueError):
 @dataclass
 class Licenca:
     organizacao: str
-    modulos: list[str]
+    plano: str
     limites: dict[str, int] = field(default_factory=dict)
-    integracoes: Optional[bool] = None
     expira_em: Optional[datetime] = None
     emitida_em: Optional[datetime] = None
 
     def publica(self) -> dict:
         return {
             "organizacao": self.organizacao,
-            "modulos": self.modulos,
+            "plano": self.plano,
+            "modulos": list(PLANOS[self.plano].modulos),
+            "ia": PLANOS[self.plano].ia,
             "limites": self.limites,
-            "integracoes": self.integracoes,
             "expira_em": self.expira_em.isoformat() if self.expira_em else None,
             "emitida_em": self.emitida_em.isoformat() if self.emitida_em else None,
         }
@@ -62,31 +62,27 @@ def ler(token: str, chave_publica: Optional[str] = None) -> Licenca:
     except jwt.PyJWTError as e:
         raise LicencaInvalida(f"Licença inválida: {e}") from None
 
-    modulos = [m for m in dados.get("modulos", []) if m in MODULOS]
-    if not modulos:
-        raise LicencaInvalida("Licença sem módulos válidos")
+    plano = dados.get("plano")
+    if plano not in PLANOS:
+        raise LicencaInvalida("Licença sem plano válido")
     limites = {k: int(v) for k, v in (dados.get("limites") or {}).items() if k in LIMITES}
     return Licenca(
         organizacao=str(dados.get("org", "")),
-        modulos=modulos,
+        plano=plano,
         limites=limites,
-        integracoes=dados.get("integracoes"),
         expira_em=datetime.fromtimestamp(dados["exp"], tz=timezone.utc).replace(tzinfo=None),
         emitida_em=datetime.fromtimestamp(dados["iat"], tz=timezone.utc).replace(tzinfo=None),
     )
 
 
-def emitir(chave_privada_pem: str, *, organizacao: str, modulos: list[str],
-           limites: dict[str, int] | None = None, integracoes: Optional[bool] = None,
-           validade_dias: int = 365) -> str:
+def emitir(chave_privada_pem: str, *, organizacao: str, plano: str,
+           limites: dict[str, int] | None = None, validade_dias: int = 365) -> str:
     """Lado do fornecedor. Fica aqui para os testes e o script usarem a mesma regra."""
     agora = int(datetime.now(timezone.utc).timestamp())
     corpo = {
-        "iss": EMISSOR, "org": organizacao, "modulos": modulos,
+        "iss": EMISSOR, "org": organizacao, "plano": plano,
         "limites": limites or {}, "iat": agora, "exp": agora + validade_dias * 86400,
     }
-    if integracoes is not None:
-        corpo["integracoes"] = integracoes
     return jwt.encode(corpo, chave_privada_pem, algorithm="EdDSA")
 
 

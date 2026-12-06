@@ -12,7 +12,6 @@ class OrganizacaoUpdate(BaseModel):
     segmento: Optional[str] = None
     email_contato: Optional[str] = Field(default=None, max_length=200)
     telefone: Optional[str] = Field(default=None, max_length=30)
-    integracoes_liberadas: Optional[bool] = None
 
     @field_validator("segmento")
     @classmethod
@@ -22,8 +21,8 @@ class OrganizacaoUpdate(BaseModel):
         return v
 
 
-class ModuloUpdate(BaseModel):
-    ativo: bool
+class PlanoIn(BaseModel):
+    plano: str
 
 
 class LicencaIn(BaseModel):
@@ -35,11 +34,10 @@ class RotuloIn(BaseModel):
     plural: str = Field(min_length=1, max_length=80)
 
 
-class PrecoIn(BaseModel):
-    valor_base: Decimal = Field(ge=0)
+class PrecoPlanoIn(BaseModel):
+    valor_mensal: Decimal = Field(ge=0)
+
+
+class PrecoModuloIn(BaseModel):
     valor_unidade: Decimal = Field(ge=0)
     franquia: int = Field(ge=0)
-
-
-class DescontoIn(BaseModel):
-    percentual: Decimal = Field(ge=0, le=100)

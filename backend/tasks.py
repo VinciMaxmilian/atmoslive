@@ -497,9 +497,9 @@ def indexar_ia(self, arquivo_id: int) -> int:
     db = SessionLocal()
     try:
         n = indexacao.indexar_arquivo(db, arquivo_id)
+        from atmos.plataforma import service as plataforma
         from indoc.flags import service as flags  # FASE 96: IA desligada não chama o modelo
-
-        if n and config.IA_SUGERIR_NO_UPLOAD and flags.ativa(db, "ia"):
+        if n and config.IA_SUGERIR_NO_UPLOAD and flags.ativa(db, "ia") and plataforma.ia_ativa(db):
             doc = db.query(models.DocumentoArquivo.documento_id).filter(
                 models.DocumentoArquivo.id == arquivo_id).first()
             if doc:

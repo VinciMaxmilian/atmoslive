@@ -312,12 +312,11 @@ def setup_logging() -> None:
 
 # ── Atmos: plataforma ──
 # Chave pública (PEM, Ed25519) que valida o token de licença. Vazio = modo
-# livre: o administrador liga módulos à vontade. Aceita "\n" literal para
+# livre: o administrador escolhe o plano. Aceita "\n" literal para
 # caber numa linha de .env.
 ATMOS_LICENCA_CHAVE_PUBLICA = os.getenv("ATMOS_LICENCA_CHAVE_PUBLICA", "").replace("\\n", "\n").strip()
-# Módulos ligados na primeira subida em modo livre.
-ATMOS_MODULOS_INICIAIS = [m.strip() for m in os.getenv(
-    "ATMOS_MODULOS_INICIAIS", "documentos,pessoas,atendimento").split(",") if m.strip()]
+# Plano na primeira subida em modo livre: essencial | profissional | completo | premium.
+ATMOS_PLANO_INICIAL = os.getenv("ATMOS_PLANO_INICIAL", "premium").strip().lower()
 ATMOS_ORGANIZACAO_NOME = os.getenv("ATMOS_ORGANIZACAO_NOME", "Minha organização")
 ATMOS_SEGMENTO = os.getenv("ATMOS_SEGMENTO", "empresa").strip().lower()
 

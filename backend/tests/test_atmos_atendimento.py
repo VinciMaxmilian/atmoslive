@@ -247,11 +247,20 @@ def test_identifica_pessoa_pelo_telefone(client, db, h_admin, enviados, ia):
     assert r["conversas"][0]["id"] == c.id
 
 
-def test_sem_integracao_nao_identifica(client, db, h_admin, enviados, ia):
-    client.put("/plataforma/modulos/documentos", json={"ativo": False}, headers=h_admin)  # vira combo
-    client.post("/pessoas", headers=h_admin, json={"nome": "João Cliente", "telefone": "11988887777"})
-    client.post("/webhook/evolution", json=evo("Oi"))
-    assert _ultima_conversa(db).pessoa_id is None
+def test_plano_completo_atendimento_humano(client, db, h_admin, enviados, ia):
+    """Sem IA no plano: a conversa vai direto para a fila dos atendentes."""
+    client.put("/plataforma/plano", json={"plano": "completo"}, headers=h_admin)
+    p = client.post("/pessoas", headers=h_admin, json={"nome": "João Cliente", "telefone": "11988887777"}).json()
+    client.post("/webhook/evolution", json=evo("Oi, preciso de ajuda"))
+    c = _ultima_conversa(db)
+    assert c.status == "escalada" and c.motivo_escalada == "atendimento_humano"
+    assert c.pessoa_id == p["id"]               # o cadastro continua integrado
+    assert enviados[-1][1].startswith("Sua mensagem foi encaminhada")
+    client.post("/webhook/evolution", json=evo("alô?", msg_id="m2"))
+    assert len(enviados) == 1 and ia.chamadas == []     # sem IA e sem repetir o aviso
+    r = client.post(f"/atendimento/conversas/{c.id}/responder", json={"texto": "Olá João"}, headers=h_admin)
+    assert r.status_code == 201 and enviados[-1][1] == "Olá João"
+    assert client.post("/atendimento/testar", json={"texto": "oi"}, headers=h_admin).status_code == 402
 
 
 def test_permissoes_do_atendimento(client, db, ia):

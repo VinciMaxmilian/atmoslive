@@ -26,3 +26,19 @@ def exige_integracao(chave: str):
             raise HTTPException(402, f"Integração indisponível nesta instalação: {chave}")
 
     return _guard
+
+
+def exige_recurso(recurso: str):
+    """Recurso de plano que não é módulo (hoje: a IA, só no Premium)."""
+    def _guard(db: Session = Depends(get_db)) -> None:
+        try:
+            service.exigir_recurso(db, recurso)
+        except service.RecursoInativo as e:
+            raise HTTPException(402, str(e)) from None
+
+    return _guard
+
+
+def exige_ia():
+    from atmos.plataforma.catalogo import RECURSO_IA
+    return exige_recurso(RECURSO_IA)

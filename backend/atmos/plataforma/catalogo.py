@@ -41,26 +41,31 @@ ORDEM_MODULOS = (DOCUMENTOS, PESSOAS, ATENDIMENTO)
 class Plano:
     chave: str
     nome: str
-    modulos: int                 # quantos módulos o plano cobre
-    desconto_padrao: float       # % sobre a soma dos módulos
-    integracoes: bool            # integrações entre módulos liberadas
+    nivel: int
+    modulos: tuple[str, ...]
+    ia: bool                     # IA em todos os módulos
+    descricao: str
 
 
-# O plano é CONSEQUÊNCIA de quantos módulos estão ligados, não uma escolha
-# separada: guardar os dois abriria espaço para discordarem ("Essencial" com
-# três módulos ativos).
+# Planos CUMULATIVOS: cada um contém o anterior. A porta de entrada é o
+# Pessoas (Irenio); depois entra o Documentos (Thoth), depois o Atendimento
+# (Automa), e o plano mais alto liga a IA em tudo — assistente e consulta do
+# Documentos, resposta automática do Atendimento, resumo da ficha no Pessoas.
 PLANOS: dict[str, Plano] = {p.chave: p for p in (
-    Plano("essencial", "Essencial", 1, 0.0, False),
-    Plano("combo", "Combo", 2, 10.0, False),
-    Plano("completo", "Completo", 3, 20.0, True),
+    Plano("essencial", "Essencial", 1, (PESSOAS,), False,
+          "Cadastro, documentação e dados de pessoas."),
+    Plano("profissional", "Profissional", 2, (PESSOAS, DOCUMENTOS), False,
+          "Pessoas + gestão e versionamento de documentos, com a pasta de cada pessoa."),
+    Plano("completo", "Completo", 3, (PESSOAS, DOCUMENTOS, ATENDIMENTO), False,
+          "Pessoas + Documentos + atendimento ao cliente (WhatsApp, Instagram, site) por atendentes."),
+    Plano("premium", "Premium", 4, (PESSOAS, DOCUMENTOS, ATENDIMENTO), True,
+          "Tudo, com IA: assistente nos documentos, atendimento automático e resumos de pessoas."),
 )}
 
+ORDEM_PLANOS = ("essencial", "profissional", "completo", "premium")
 
-def plano_para(qtd_modulos: int) -> Plano | None:
-    for p in PLANOS.values():
-        if p.modulos == qtd_modulos:
-            return p
-    return None
+# Recursos que não são módulo: ligam por plano.
+RECURSO_IA = "ia"
 
 
 @dataclass(frozen=True)
@@ -69,6 +74,7 @@ class Integracao:
     nome: str
     descricao: str
     exige: tuple[str, ...] = field(default_factory=tuple)
+    exige_ia: bool = False
 
 
 INTEGRACOES: dict[str, Integracao] = {i.chave: i for i in (
@@ -80,7 +86,7 @@ INTEGRACOES: dict[str, Integracao] = {i.chave: i for i in (
                (DOCUMENTOS, PESSOAS)),
     Integracao("atendimento_documentos", "Atendimento usa os documentos",
                "O assistente responde dúvidas com os documentos do Documentos.",
-               (ATENDIMENTO, DOCUMENTOS)),
+               (ATENDIMENTO, DOCUMENTOS), exige_ia=True),
     Integracao("atendimento_pessoas", "Atendimento consulta o cadastro",
                "O atendimento identifica a pessoa pelo telefone e registra pedidos na ficha.",
                (ATENDIMENTO, PESSOAS)),

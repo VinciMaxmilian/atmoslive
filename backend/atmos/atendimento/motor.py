@@ -17,8 +17,9 @@ Ordem da decisão (igual ao Automa):
 3. conversa escalada ou com equipe/atendente → IA fica calada;
 4. figurinha → resposta fixa;
 5. pedido de humano ou palavrão → escala;
-6. IA desligada/indisponível → escala com a mensagem padrão;
-7. IA responde, com as fontes; marcadores viram ações.
+6. plano sem IA (Completo) → vai para a fila dos atendentes, com aviso;
+7. IA desligada/indisponível → escala com a mensagem padrão; senão a IA
+   responde, com as fontes, e os marcadores viram ações.
 """
 import logging
 import re
@@ -356,7 +357,16 @@ def receber(db: Session, *, contato: str, texto: str = "", canal: str = "whatsap
         db.commit()
         return Resultado(conversa, respostas + [cfg.mensagem_transferencia], "escalada")
 
-    # 6/7. IA
+    # 6. Plano sem IA (Completo): o atendimento é humano. A primeira mensagem
+    # entra na fila dos atendentes com o aviso; as seguintes ficam caladas
+    # (passo 3) até alguém responder.
+    if not plataforma.ia_ativa(db):
+        escalar(db, conversa, "atendimento_humano")
+        _msg(db, conversa, ASSISTENTE, cfg.mensagem_escalada)
+        db.commit()
+        return Resultado(conversa, respostas + [cfg.mensagem_escalada], "escalada")
+
+    # 7. IA
     if not cfg.ia_ativa:
         escalar(db, conversa, "ia_desligada")
         _msg(db, conversa, ASSISTENTE, cfg.mensagem_fallback)

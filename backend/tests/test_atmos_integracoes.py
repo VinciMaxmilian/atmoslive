@@ -57,7 +57,7 @@ def test_pasta_e_privada_para_o_rh(client, db, h_admin, maria, fluxo_inicial):
 
 
 def test_pasta_exige_integracao(client, h_admin, maria):
-    client.put("/plataforma/modulos/atendimento", json={"ativo": False}, headers=h_admin)  # combo
+    client.put("/plataforma/plano", json={"plano": "essencial"}, headers=h_admin)  # sem Documentos
     assert client.post(f"/pessoas/{maria['id']}/pasta", headers=h_admin).status_code == 402
 
 
@@ -121,11 +121,13 @@ def test_painel_unico(client, db, h_admin, maria):
     client.post(f"/pessoas/{maria['id']}/documentos", headers=h_admin,
                 json={"tipo": "ASO", "valido_ate": (date.today() - timedelta(days=1)).isoformat()})
     p = client.get("/painel", headers=h_admin).json()
-    assert p["plano"] == "completo" and set(p["cartoes"]) == {"documentos", "pessoas", "atendimento"}
+    assert p["plano"] == "premium" and p["ia"] is True
+    assert set(p["cartoes"]) == {"documentos", "pessoas", "atendimento"}
     assert p["cartoes"]["pessoas"]["documentos_vencidos"] == 1
     assert any(a["tipo"] == "documentos_vencidos" for a in p["alertas"])
-    client.put("/plataforma/modulos/atendimento", json={"ativo": False}, headers=h_admin)
-    assert "atendimento" not in client.get("/painel", headers=h_admin).json()["cartoes"]
+    client.put("/plataforma/plano", json={"plano": "profissional"}, headers=h_admin)
+    p = client.get("/painel", headers=h_admin).json()
+    assert set(p["cartoes"]) == {"documentos", "pessoas"} and p["ia"] is False
 
 
 def test_atendimento_responde_com_documentos_liberados(client, db, h_admin, hierarquia, fluxo_inicial):

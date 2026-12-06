@@ -268,3 +268,30 @@ def test_resumo_do_modulo(client, h_admin):
     _pessoa(client, h_admin, nome="Aniversariante", data_nascimento=hoje.replace(year=1990, day=1).isoformat())
     r = client.get("/pessoas/resumo", headers=h_admin).json()
     assert r["ativos"] == 1 and r["aniversariantes_mes"][0]["nome"] == "Aniversariante"
+
+
+def test_ia_resumo_e_pergunta_sem_dados_sensiveis(client, h_admin):
+    from test_atmos_atendimento import IAFalsa
+
+    from indoc.ai import provedores
+
+    p = _pessoa(client, h_admin, nome="Carlos Técnico", cpf=CPF_VALIDO, telefone="11977776666",
+                email="carlos@x.com", endereco="Rua Secreta", cargo="Eletricista")
+    client.post(f"/pessoas/{p['id']}/documentos", headers=h_admin,
+                json={"tipo": "NR-10", "valido_ate": (date.today() + timedelta(days=5)).isoformat()})
+    ia = IAFalsa(["Carlos é eletricista; NR-10 vence em breve.", "Há 1 pessoa ativa."])
+    provedores.definir_provedor(ia)
+    try:
+        r = client.post(f"/pessoas/{p['id']}/ia/resumo", headers=h_admin)
+        assert r.status_code == 200, r.text
+        assert r.json()["resposta"].startswith("Carlos é eletricista")
+        prompt = ia.chamadas[0]["mensagens"][0]["content"]
+        assert "Cargo: Eletricista" in prompt and "NR-10" in prompt
+        for sensivel in ("52998224725", "11977776666", "carlos@x.com", "Rua Secreta"):
+            assert sensivel not in prompt
+        r = client.post("/pessoas/ia/perguntar", json={"pergunta": "Quantas pessoas ativas?"}, headers=h_admin)
+        assert r.status_code == 200 and "Pessoas cadastradas: 1" in ia.chamadas[1]["mensagens"][0]["content"]
+    finally:
+        provedores.definir_provedor(None)
+    # sem provedor configurado: 503, não 500
+    assert client.post(f"/pessoas/{p['id']}/ia/resumo", headers=h_admin).status_code == 503
