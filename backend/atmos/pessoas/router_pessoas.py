@@ -326,3 +326,43 @@ def conceder_acesso(pessoa_id: int, data: s.AcessoIn, c: Ctx = Depends(ctx),
     acesso.conceder(c.db, p, data, c.user)
     c.db.refresh(p)
     return p
+
+
+# ── o que cada pessoa precisa entregar (decisão da empresa) ─────────────
+
+@router.get("/documentos-em-analise")
+def documentos_em_analise(c: Ctx = Depends(ctx)):
+    """Fila do RH: documentos enviados pelas próprias pessoas, aguardando análise."""
+    _exigir_docs(c)
+    c.exigir_leitura()
+    return service.documentos_em_analise(c.db, c.escopo)
+
+
+@router.get("/{pessoa_id:int}/requisitos", response_model=list[s.Requisito])
+def listar_requisitos(pessoa_id: int, c: Ctx = Depends(ctx)):
+    return service.requisitos(c.db, _pessoa_visivel(c, pessoa_id))
+
+
+@router.put("/{pessoa_id:int}/requisitos/{tipo_id:int}", response_model=list[s.Requisito])
+def definir_requisito(pessoa_id: int, tipo_id: int, data: s.RequisitoIn, c: Ctx = Depends(ctx)):
+    """Exige um documento a mais desta pessoa, dispensa um exigido, ou volta à regra."""
+    _exigir_docs(c)
+    p = _pessoa_visivel(c, pessoa_id)
+    service.definir_requisito(c.db, p, tipo_id, data.exigido, data.observacao, c.user.id)
+    registrar(c.db, Action.CONFIGURACAO, user=c.user, entity_type="pessoa_requisito", entity_id=pessoa_id,
+              metadata={"tipo_id": tipo_id, "exigido": data.exigido})
+    return service.requisitos(c.db, p)
+
+
+@router.post("/{pessoa_id:int}/documentos/{doc_id:int}/analise", response_model=s.DocumentoPessoaOut)
+def analisar_documento(pessoa_id: int, doc_id: int, data: s.AnaliseIn, c: Ctx = Depends(ctx)):
+    _exigir_docs(c)
+    p = _pessoa_visivel(c, pessoa_id)
+    d = c.db.query(PessoaDocumento).filter_by(id=doc_id, pessoa_id=pessoa_id).first()
+    if d is None:
+        raise HTTPException(404, "Documento não encontrado")
+    d = service.analisar_documento(c.db, p, d, data.aprovar, data.motivo, c.user.id)
+    registrar(c.db, Action.APROVACAO if data.aprovar else Action.REPROVACAO, user=c.user,
+              entity_type="pessoa_documento", entity_id=d.id,
+              metadata={"pessoa_id": pessoa_id, "tipo": d.tipo, "motivo": data.motivo})
+    return service.documento_out(d)

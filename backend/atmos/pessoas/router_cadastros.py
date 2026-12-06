@@ -393,3 +393,22 @@ def registrar_devolucao(entrega_id: int, c: Ctx = Depends(ctx), devolvido_em: da
     c.db.commit()
     c.db.refresh(e)
     return _entrega_out(c, e)
+
+
+# ── documentos exigidos por vínculo (CLT, estagiário, consultor…) ───────
+
+@router.get("/categorias/{categoria_id:int}/documentos-exigidos")
+def exigidos_da_categoria(categoria_id: int, c: Ctx = Depends(ctx)):
+    c.exigir_leitura()
+    _obter(c, Categoria, categoria_id, "Categoria")
+    return {"categoria_id": categoria_id, "tipo_ids": service.exigidos_da_categoria(c.db, categoria_id)}
+
+
+@router.put("/categorias/{categoria_id:int}/documentos-exigidos")
+def definir_exigidos_da_categoria(categoria_id: int, data: s.ExigidosIn, c: Ctx = Depends(ctx)):
+    """A empresa marca o que cada vínculo precisa entregar."""
+    _config(c)
+    ids = service.definir_exigidos_da_categoria(c.db, categoria_id, data.tipo_ids)
+    registrar(c.db, Action.CONFIGURACAO, user=c.user, entity_type="categoria_documentos",
+              entity_id=categoria_id, metadata={"tipo_ids": ids})
+    return {"categoria_id": categoria_id, "tipo_ids": ids}

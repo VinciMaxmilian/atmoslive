@@ -166,16 +166,42 @@ class PessoaArquivo(Base):
 
 
 class TipoDocumentoPessoa(Base):
-    """ASO, NR-10, CNH, contrato… com validade padrão e exigência por categoria."""
+    """ASO, NR-10, CNH, contrato… cadastrados PELA ORGANIZAÇÃO.
+
+    Quem decide o que cada pessoa precisa entregar é a empresa: o tipo é
+    exigido (`obrigatorio`) de quem está nas categorias e/ou unidades listadas
+    (vazio = de todos), e a ficha de cada pessoa ainda pode exigir um tipo a
+    mais ou dispensar um exigido (`PessoaRequisito`).
+    """
 
     __tablename__ = "pessoas_tipos_documento"
     id = Column(Integer, primary_key=True)
     nome = Column(String(80), nullable=False, unique=True)
+    descricao = Column(Text, nullable=True)             # instrução para quem envia
     validade_meses = Column(Integer, nullable=True)     # NULL = não vence
     obrigatorio = Column(Boolean, nullable=False, default=False)
-    # IDs de categoria a que se aplica a obrigatoriedade; vazio = todas.
+    # Recorte da exigência: IDs de categoria e de unidade; vazio = todas.
     categorias = Column(JSON, nullable=True)
+    unidades = Column(JSON, nullable=True)
+    # A própria pessoa pode enviar este documento pelo "Meus documentos".
+    permite_envio = Column(Boolean, nullable=False, default=True)
     ativo = Column(Boolean, nullable=False, default=True)
+
+
+class PessoaRequisito(Base):
+    """Exceção da ficha: exige um tipo a mais desta pessoa (`exigido=True`) ou a
+    dispensa de um tipo que a regra exigiria (`exigido=False`)."""
+
+    __tablename__ = "pessoas_requisitos"
+    __table_args__ = (UniqueConstraint("pessoa_id", "tipo_id", name="uq_pessoa_requisito"),)
+
+    id = Column(Integer, primary_key=True)
+    pessoa_id = Column(Integer, ForeignKey("pessoas.id"), nullable=False, index=True)
+    tipo_id = Column(Integer, ForeignKey("pessoas_tipos_documento.id"), nullable=False, index=True)
+    exigido = Column(Boolean, nullable=False, default=True)
+    observacao = Column(String(300), nullable=True)
+    criado_em = Column(DateTime, default=utcnow, nullable=False)
+    criado_por_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
 
 
 class PessoaDocumento(Base):
@@ -196,6 +222,13 @@ class PessoaDocumento(Base):
     documento_id = Column(Integer, ForeignKey("documentos.id"), nullable=True, index=True)
     # Substituído por uma versão mais nova (renovação). Sai dos alertas.
     substituido_por_id = Column(Integer, ForeignKey("pessoas_documentos.id"), nullable=True)
+    # aprovado | pendente (enviado pela pessoa, aguardando o RH) | recusado.
+    # Só documento aprovado conta para pendências e vencimentos.
+    status = Column(String(15), nullable=False, default="aprovado", index=True)
+    enviado_pela_pessoa = Column(Boolean, nullable=False, default=False)
+    motivo_recusa = Column(Text, nullable=True)
+    analisado_por_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
+    analisado_em = Column(DateTime, nullable=True)
     ultimo_alerta_em = Column(Date, nullable=True)
     criado_em = Column(DateTime, default=utcnow, nullable=False)
     criado_por_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)

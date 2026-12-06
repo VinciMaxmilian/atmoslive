@@ -32,6 +32,7 @@ def varrer(db: Session, hoje: Optional[date] = None) -> dict:
     docs = db.query(PessoaDocumento).join(Pessoa, Pessoa.id == PessoaDocumento.pessoa_id).filter(
         Pessoa.excluido_em.is_(None), Pessoa.situacao == "ativo",
         PessoaDocumento.substituido_por_id.is_(None),
+        PessoaDocumento.status == "aprovado",
         PessoaDocumento.valido_ate.isnot(None), PessoaDocumento.valido_ate <= limite).all()
     gestores = usuarios_com(db, PESSOAS_DOCUMENTOS)
     por_usuario: dict[int, list[str]] = defaultdict(list)

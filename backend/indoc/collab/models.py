@@ -144,6 +144,8 @@ class TipoNotificacao(StrEnum):
     PROCESSO = "processo"   # FASE 49: tarefa de processo genérico
     # Atmos: avisos dos módulos Pessoas e Atendimento na mesma central.
     DOCUMENTO_VENCENDO = "documento_vencendo"
+    PESSOA_DOCUMENTO_ENVIADO = "pessoa_documento_enviado"
+    PESSOA_DOCUMENTO_ANALISADO = "pessoa_documento_analisado"
     ATENDIMENTO_ESCALADO = "atendimento_escalado"
     ATENDIMENTO_PEDIDO = "atendimento_pedido"
 

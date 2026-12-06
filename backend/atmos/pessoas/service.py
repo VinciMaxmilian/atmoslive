@@ -21,6 +21,7 @@ from atmos.pessoas.models import (
     PessoaDocumento,
     PessoaFuncao,
     PessoaMarco,
+    PessoaRequisito,
     PessoaVinculo,
     Presenca,
     TipoDocumentoPessoa,
@@ -33,22 +34,28 @@ from indoc.core.time import utcnow
 
 # ── utilidades ──────────────────────────────────────────────────────────
 
+# Vínculos padrão. A empresa separa as pessoas por eles (e pode criar outros),
+# e cada vínculo tem a sua lista de documentos exigidos.
 CATEGORIAS_POR_SEGMENTO = {
-    "empresa": ["Funcionário", "Terceiro", "Estagiário", "Aprendiz"],
+    "empresa": ["CLT", "Estagiário", "Consultor (PJ)", "Terceirizado", "Aprendiz", "Temporário"],
     "igreja": ["Membro", "Congregado", "Visitante"],
     "escola": ["Aluno", "Responsável", "Professor", "Funcionário"],
     "associacao": ["Associado", "Dependente", "Voluntário"],
     "outro": ["Pessoa"],
 }
 
+# Tipos sugeridos para começar. NENHUM nasce obrigatório: quem decide o que
+# cada pessoa entrega é a organização (por vínculo, unidade ou na ficha).
 TIPOS_DOCUMENTO_POR_SEGMENTO = {
-    "empresa": [("ASO", 12, True), ("CNH", None, False), ("Contrato de trabalho", None, True),
-                ("NR-10", 24, False), ("NR-35", 24, False), ("Certificado", None, False)],
-    "igreja": [("Certificado de batismo", None, False), ("Certificado", None, False)],
-    "escola": [("Histórico escolar", None, False), ("Certidão de nascimento", None, False),
-               ("Comprovante de residência", 12, False)],
-    "associacao": [("Ficha de associação", None, True), ("Certificado", None, False)],
-    "outro": [("Certificado", None, False)],
+    "empresa": [("RG", None), ("CPF", None), ("CTPS", None), ("Comprovante de residência", 12),
+                ("ASO", 12), ("Contrato de trabalho", None), ("Termo de compromisso de estágio", None),
+                ("Declaração de matrícula", 6), ("Contrato de prestação de serviços", None),
+                ("Cartão CNPJ", None), ("CNH", None), ("NR-10", 24), ("NR-35", 24), ("Certificado", None)],
+    "igreja": [("RG", None), ("Certificado de batismo", None), ("Certificado", None)],
+    "escola": [("RG", None), ("Histórico escolar", None), ("Certidão de nascimento", None),
+               ("Comprovante de residência", 12)],
+    "associacao": [("RG", None), ("Ficha de associação", None), ("Certificado", None)],
+    "outro": [("RG", None), ("Certificado", None)],
 }
 
 
@@ -61,8 +68,8 @@ def semear(db: Session) -> None:
             db.add(Categoria(nome=nome))
         mudou = True
     if db.query(TipoDocumentoPessoa.id).first() is None:
-        for nome, meses, obrig in TIPOS_DOCUMENTO_POR_SEGMENTO.get(segmento, []):
-            db.add(TipoDocumentoPessoa(nome=nome, validade_meses=meses, obrigatorio=obrig))
+        for nome, meses in TIPOS_DOCUMENTO_POR_SEGMENTO.get(segmento, []):
+            db.add(TipoDocumentoPessoa(nome=nome, validade_meses=meses, obrigatorio=False))
         mudou = True
     if mudou:
         try:
@@ -237,6 +244,10 @@ def situacao_documento(d: PessoaDocumento, hoje: Optional[date] = None) -> tuple
     hoje = hoje or date.today()
     if d.substituido_por_id:
         return "substituido", None
+    if d.status == "pendente":
+        return "em_analise", None
+    if d.status == "recusado":
+        return "recusado", None
     if d.valido_ate is None:
         return "sem_validade", None
     dias = (d.valido_ate - hoje).days
@@ -281,21 +292,113 @@ def adicionar_documento(db: Session, p: Pessoa, dados: dict, usuario_id: Optiona
     return d
 
 
-def pendencias(db: Session, p: Pessoa) -> list[dict]:
-    """Documentos obrigatórios ausentes ou vencidos para a categoria da pessoa."""
+def tipo_se_aplica(t: TipoDocumentoPessoa, p: Pessoa) -> bool:
+    """A regra do tipo exige este documento desta pessoa?"""
+    if not t.obrigatorio or not t.ativo:
+        return False
+    if t.categorias and p.categoria_id not in t.categorias:
+        return False
+    if t.unidades and p.unidade_id not in t.unidades:
+        return False
+    return True
+
+
+def requisitos(db: Session, p: Pessoa) -> list[dict]:
+    """O que esta pessoa precisa entregar, e por quê.
+
+    Regra do tipo (vínculo/unidade) + exigência individual − dispensa individual.
+    """
+    individuais = {r.tipo_id: r for r in db.query(PessoaRequisito).filter_by(pessoa_id=p.id).all()}
     saida = []
+    for t in db.query(TipoDocumentoPessoa).filter_by(ativo=True).order_by(TipoDocumentoPessoa.nome).all():
+        regra = tipo_se_aplica(t, p)
+        ind = individuais.get(t.id)
+        if ind is not None and not ind.exigido:
+            if regra:
+                saida.append({"tipo_id": t.id, "tipo": t.nome, "origem": "regra", "dispensado": True,
+                              "observacao": ind.observacao})
+            continue
+        if regra or (ind is not None and ind.exigido):
+            saida.append({"tipo_id": t.id, "tipo": t.nome, "descricao": t.descricao,
+                          "validade_meses": t.validade_meses, "permite_envio": t.permite_envio,
+                          "origem": "regra" if regra else "individual", "dispensado": False,
+                          "observacao": ind.observacao if ind else None})
+    return saida
+
+
+def pendencias(db: Session, p: Pessoa) -> list[dict]:
+    """Documentos exigidos que faltam: ausente, vencido, em análise ou recusado."""
     docs = db.query(PessoaDocumento).filter(PessoaDocumento.pessoa_id == p.id,
                                             PessoaDocumento.substituido_por_id.is_(None)).all()
     hoje = date.today()
-    for t in db.query(TipoDocumentoPessoa).filter_by(obrigatorio=True, ativo=True).all():
-        if t.categorias and p.categoria_id not in t.categorias:
+    saida = []
+    for r in requisitos(db, p):
+        if r["dispensado"]:
             continue
-        do_tipo = [d for d in docs if d.tipo_id == t.id or d.tipo == t.nome]
-        if not do_tipo:
-            saida.append({"tipo_id": t.id, "tipo": t.nome, "motivo": "ausente"})
-        elif all(d.valido_ate and d.valido_ate < hoje for d in do_tipo):
-            saida.append({"tipo_id": t.id, "tipo": t.nome, "motivo": "vencido"})
+        do_tipo = [d for d in docs if d.tipo_id == r["tipo_id"] or d.tipo == r["tipo"]]
+        aprovados = [d for d in do_tipo if d.status == "aprovado"]
+        validos = [d for d in aprovados if not d.valido_ate or d.valido_ate >= hoje]
+        if validos:
+            continue
+        if any(d.status == "pendente" for d in do_tipo):
+            motivo = "em_analise"
+        elif aprovados:
+            motivo = "vencido"
+        elif any(d.status == "recusado" for d in do_tipo):
+            motivo = "recusado"
+        else:
+            motivo = "ausente"
+        saida.append({"tipo_id": r["tipo_id"], "tipo": r["tipo"], "motivo": motivo,
+                      "descricao": r.get("descricao"), "permite_envio": r.get("permite_envio", True)})
     return saida
+
+
+def definir_requisito(db: Session, p: Pessoa, tipo_id: int, exigido: Optional[bool],
+                      observacao: Optional[str], usuario_id: Optional[int]) -> None:
+    """exigido=True exige, False dispensa, None volta à regra do tipo."""
+    if db.get(TipoDocumentoPessoa, tipo_id) is None:
+        raise HTTPException(404, "Tipo de documento não existe")
+    r = db.query(PessoaRequisito).filter_by(pessoa_id=p.id, tipo_id=tipo_id).first()
+    if exigido is None:
+        if r is not None:
+            db.delete(r)
+    elif r is None:
+        db.add(PessoaRequisito(pessoa_id=p.id, tipo_id=tipo_id, exigido=exigido,
+                               observacao=observacao, criado_por_id=usuario_id))
+    else:
+        r.exigido, r.observacao = exigido, observacao
+    db.commit()
+
+
+def exigidos_da_categoria(db: Session, categoria_id: int) -> list[int]:
+    return [t.id for t in db.query(TipoDocumentoPessoa).filter_by(ativo=True).all()
+            if t.obrigatorio and (not t.categorias or categoria_id in t.categorias) and not t.unidades]
+
+
+def definir_exigidos_da_categoria(db: Session, categoria_id: int, tipo_ids: list[int]) -> list[int]:
+    """Lista de documentos do vínculo (CLT, estagiário, consultor…), editada pelo
+    lado do vínculo. Traduz para a regra de cada tipo, sem mexer nos outros vínculos."""
+    if db.get(Categoria, categoria_id) is None:
+        raise HTTPException(404, "Categoria não encontrada")
+    todas = [c for (c,) in db.query(Categoria.id).filter_by(ativo=True).all()]
+    escolhidos = set(tipo_ids)
+    tipos = db.query(TipoDocumentoPessoa).filter_by(ativo=True).all()
+    if escolhidos - {t.id for t in tipos}:
+        raise HTTPException(400, "Tipo de documento inexistente ou inativo")
+    for t in tipos:
+        if t.unidades:
+            continue   # regra por unidade é editada no próprio tipo
+        cats = set(t.categorias or []) if t.obrigatorio else set()
+        if t.obrigatorio and not t.categorias:
+            cats = set(todas)          # "de todos" vira a lista explícita
+        if t.id in escolhidos:
+            cats.add(categoria_id)
+        else:
+            cats.discard(categoria_id)
+        t.obrigatorio = bool(cats)
+        t.categorias = sorted(cats) if cats else None
+    db.commit()
+    return exigidos_da_categoria(db, categoria_id)
 
 
 def vencimentos(db: Session, esc: esc_mod.Escopo, dias: Optional[int] = None,
@@ -305,6 +408,7 @@ def vencimentos(db: Session, esc: esc_mod.Escopo, dias: Optional[int] = None,
     q = db.query(PessoaDocumento).join(Pessoa, Pessoa.id == PessoaDocumento.pessoa_id).filter(
         Pessoa.excluido_em.is_(None), Pessoa.situacao == "ativo",
         PessoaDocumento.substituido_por_id.is_(None),
+        PessoaDocumento.status == "aprovado",
         PessoaDocumento.valido_ate.isnot(None),
         PessoaDocumento.valido_ate <= hoje + timedelta(days=dias))
     if not incluir_vencidos:
@@ -318,6 +422,35 @@ def vencimentos(db: Session, esc: esc_mod.Escopo, dias: Optional[int] = None,
         item["pessoa_nome"] = d.pessoa.nome
         saida.append(item)
     return saida
+
+
+def analisar_documento(db: Session, p: Pessoa, d: PessoaDocumento, aprovar: bool,
+                       motivo: Optional[str], usuario_id: int) -> PessoaDocumento:
+    """RH aprova ou recusa um documento enviado pela própria pessoa."""
+    if d.status != "pendente":
+        raise HTTPException(409, "Este documento não está aguardando análise")
+    if not aprovar and not (motivo or "").strip():
+        raise HTTPException(400, "Informe o motivo da recusa")
+    d.status = "aprovado" if aprovar else "recusado"
+    d.motivo_recusa = None if aprovar else motivo.strip()
+    d.analisado_por_id, d.analisado_em = usuario_id, utcnow()
+    if aprovar:
+        # O aprovado passa a ser o vigente: o anterior do mesmo tipo é substituído.
+        anteriores = db.query(PessoaDocumento).filter(
+            PessoaDocumento.pessoa_id == p.id, PessoaDocumento.id != d.id,
+            PessoaDocumento.status == "aprovado", PessoaDocumento.substituido_por_id.is_(None),
+            (PessoaDocumento.tipo_id == d.tipo_id) if d.tipo_id else (PessoaDocumento.tipo == d.tipo)).all()
+        for a in anteriores:
+            a.substituido_por_id = d.id
+    db.commit()
+    if p.usuario_id:
+        from indoc.collab.notificacoes import notificar
+        notificar(db, [p.usuario_id], "pessoa_documento_analisado",
+                  f"{d.tipo}: {'aprovado' if aprovar else 'recusado'}",
+                  None if aprovar else f"Motivo: {d.motivo_recusa}. Envie novamente.",
+                  link="/meus-documentos", origem_usuario_id=usuario_id)
+    db.refresh(d)
+    return d
 
 
 # ── ficha completa ──────────────────────────────────────────────────────
@@ -354,6 +487,7 @@ def ficha(db: Session, p: Pessoa) -> dict:
                       "tipo": v.tipo, "observacao": v.observacao} for v, r in vinculos],
         "documentos": [documento_out(d) for d in docs],
         "pendencias": pendencias(db, p),
+        "requisitos": requisitos(db, p),
         "acompanhados": [{"id": a.id, "nome": a.nome} for a in acompanhados],
         "presencas": {
             "total": total,
@@ -396,7 +530,26 @@ def resumo_modulo(db: Session, esc: esc_mod.Escopo) -> dict:
                                  "dia": p.data_nascimento.day} for p in aniversariantes],
         "documentos_vencidos": sum(1 for v in venc if v["situacao"] == "vencido"),
         "documentos_vencendo": sum(1 for v in venc if v["situacao"] == "vencendo"),
+        "documentos_em_analise": _em_analise(db, esc),
     }
+
+
+def _em_analise(db: Session, esc: esc_mod.Escopo) -> int:
+    q = db.query(func.count(PessoaDocumento.id)).join(Pessoa, Pessoa.id == PessoaDocumento.pessoa_id).filter(
+        Pessoa.excluido_em.is_(None), PessoaDocumento.status == "pendente")
+    cond = esc_mod.filtro(esc)
+    if cond is not None:
+        q = q.filter(cond)
+    return q.scalar() or 0
+
+
+def documentos_em_analise(db: Session, esc: esc_mod.Escopo) -> list[dict]:
+    q = db.query(PessoaDocumento).join(Pessoa, Pessoa.id == PessoaDocumento.pessoa_id).filter(
+        Pessoa.excluido_em.is_(None), PessoaDocumento.status == "pendente")
+    cond = esc_mod.filtro(esc)
+    if cond is not None:
+        q = q.filter(cond)
+    return [documento_out(d) | {"pessoa_nome": d.pessoa.nome} for d in q.order_by(PessoaDocumento.criado_em).all()]
 
 
 def converter_visitante(db: Session, visitante: EncontroVisitante, usuario_id: Optional[int]) -> Pessoa:

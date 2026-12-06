@@ -352,7 +352,8 @@ def _indexar_async(base_id: int) -> None:
     tarefas.indexar_conhecimento.delay(base_id)
 
 
-@router.get("/conhecimento", dependencies=[Depends(exige_ia())], response_model=list[s.ConhecimentoOut])
+@router.get("/conhecimento",
+             dependencies=[Depends(exige_ia())], response_model=list[s.ConhecimentoOut])
 def listar_conhecimento(db: Session = Depends(get_db), _=Depends(ler)):
     return [_conhecimento_out(db, b) for b in db.query(BaseConhecimento).order_by(BaseConhecimento.id.desc()).all()]
 
@@ -365,7 +366,8 @@ def ver_conhecimento(base_id: int, db: Session = Depends(get_db), _=Depends(ler)
     return _conhecimento_out(db, b) | {"texto": b.texto}
 
 
-@router.post("/conhecimento", dependencies=[Depends(exige_ia())], response_model=s.ConhecimentoOut, status_code=201)
+@router.post("/conhecimento",
+             dependencies=[Depends(exige_ia())], response_model=s.ConhecimentoOut, status_code=201)
 def criar_conhecimento(data: s.ConhecimentoIn, db: Session = Depends(get_db), _=Depends(configurar)):
     b = conhecimento.criar(db, data.titulo, data.texto)
     _indexar_async(b.id)
@@ -373,7 +375,8 @@ def criar_conhecimento(data: s.ConhecimentoIn, db: Session = Depends(get_db), _=
     return _conhecimento_out(db, b)
 
 
-@router.post("/conhecimento/upload", dependencies=[Depends(exige_ia())], response_model=s.ConhecimentoOut, status_code=201)
+@router.post("/conhecimento/upload",
+             dependencies=[Depends(exige_ia())], response_model=s.ConhecimentoOut, status_code=201)
 def enviar_conhecimento(arquivo: UploadFile = File(...), titulo: Optional[str] = Form(None),
                         db: Session = Depends(get_db), _=Depends(configurar)):
     import config as cfg_app
@@ -400,7 +403,8 @@ def enviar_conhecimento(arquivo: UploadFile = File(...), titulo: Optional[str] =
     return _conhecimento_out(db, b)
 
 
-@router.post("/conhecimento/{base_id:int}/reindexar", dependencies=[Depends(exige_ia())], response_model=s.ConhecimentoOut)
+@router.post("/conhecimento/{base_id:int}/reindexar",
+             dependencies=[Depends(exige_ia())], response_model=s.ConhecimentoOut)
 def reindexar(base_id: int, db: Session = Depends(get_db), _=Depends(configurar)):
     b = db.get(BaseConhecimento, base_id)
     if b is None:

@@ -309,10 +309,30 @@ class VinculoOut(_Base):
 
 class TipoDocumentoIn(BaseModel):
     nome: str = Field(min_length=1, max_length=80)
+    descricao: Optional[str] = Field(default=None, max_length=2000)
     validade_meses: Optional[int] = Field(default=None, ge=1, le=600)
+    # Exigido de quem está nas categorias/unidades listadas (vazio = de todos).
     obrigatorio: bool = False
     categorias: Optional[list[int]] = None
+    unidades: Optional[list[int]] = None
+    permite_envio: bool = True
     ativo: bool = True
+
+
+class RequisitoIn(BaseModel):
+    """exigido: true exige da pessoa, false dispensa, null volta à regra do tipo."""
+
+    exigido: Optional[bool] = None
+    observacao: Optional[str] = Field(default=None, max_length=300)
+
+
+class ExigidosIn(BaseModel):
+    tipo_ids: list[int] = Field(default_factory=list)
+
+
+class AnaliseIn(BaseModel):
+    aprovar: bool
+    motivo: Optional[str] = Field(default=None, max_length=1000)
 
 
 class TipoDocumentoOut(_Base, TipoDocumentoIn):
@@ -354,14 +374,33 @@ class DocumentoPessoaOut(_Base):
     arquivo_id: Optional[int] = None
     documento_id: Optional[int] = None
     substituido_por_id: Optional[int] = None
-    situacao: str = "valido"          # valido|vencendo|vencido|sem_validade|substituido
+    status: str = "aprovado"
+    enviado_pela_pessoa: bool = False
+    motivo_recusa: Optional[str] = None
+    analisado_em: Optional[datetime] = None
+    criado_em: Optional[datetime] = None
+    # valido|vencendo|vencido|sem_validade|substituido|em_analise|recusado
+    situacao: str = "valido"
     dias_para_vencer: Optional[int] = None
 
 
 class PendenciaDocumento(BaseModel):
     tipo_id: int
     tipo: str
-    motivo: str                       # ausente|vencido
+    motivo: str                       # ausente|vencido|em_analise|recusado
+    descricao: Optional[str] = None
+    permite_envio: bool = True
+
+
+class Requisito(BaseModel):
+    tipo_id: int
+    tipo: str
+    origem: str                       # regra|individual
+    dispensado: bool = False
+    descricao: Optional[str] = None
+    validade_meses: Optional[int] = None
+    permite_envio: bool = True
+    observacao: Optional[str] = None
 
 
 class PessoaFicha(PessoaOut):
@@ -374,6 +413,7 @@ class PessoaFicha(PessoaOut):
     vinculos: list[VinculoOut] = []
     documentos: list[DocumentoPessoaOut] = []
     pendencias: list[PendenciaDocumento] = []
+    requisitos: list[Requisito] = []
     acompanhados: list[dict] = []
     presencas: dict = {}
     matriculas: list[dict] = []

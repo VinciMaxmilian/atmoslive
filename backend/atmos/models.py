@@ -26,6 +26,7 @@ from atmos.pessoas.models import (  # noqa: F401
     PessoaDocumento,
     PessoaFuncao,
     PessoaMarco,
+    PessoaRequisito,
     PessoaVinculo,
     Presenca,
     TipoDocumentoPessoa,

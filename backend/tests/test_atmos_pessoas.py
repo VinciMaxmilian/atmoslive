@@ -67,24 +67,82 @@ def test_funcoes_e_marcos(client, h_admin):
     assert ficha["marcos"][0]["marco"] == "Admissão"
 
 
-def test_documentos_validade_pendencias_e_renovacao(client, h_admin):
-    tipos = {t["nome"]: t for t in client.get("/pessoas/tipos-documento", headers=h_admin).json()}
-    aso = tipos["ASO"]
-    assert aso["validade_meses"] == 12 and aso["obrigatorio"]
-    p = _pessoa(client, h_admin)
-    pend = client.get(f"/pessoas/{p['id']}", headers=h_admin).json()["pendencias"]
-    assert {x["tipo"] for x in pend} == {"ASO", "Contrato de trabalho"}
+def _tipos(client, h):
+    return {t["nome"]: t for t in client.get("/pessoas/tipos-documento", headers=h).json()}
 
+
+def _categorias(client, h):
+    return {c["nome"]: c for c in client.get("/pessoas/categorias", headers=h).json()}
+
+
+def test_nada_nasce_obrigatorio_e_vinculos_de_empresa(client, h_admin):
+    tipos = _tipos(client, h_admin)
+    assert not any(t["obrigatorio"] for t in tipos.values())
+    assert {"CLT", "Estagiário", "Consultor (PJ)"} <= set(_categorias(client, h_admin))
+    p = _pessoa(client, h_admin)
+    assert client.get(f"/pessoas/{p['id']}", headers=h_admin).json()["pendencias"] == []
+
+
+def test_empresa_define_documentos_por_vinculo(client, h_admin):
+    tipos, cats = _tipos(client, h_admin), _categorias(client, h_admin)
+    clt, est = cats["CLT"]["id"], cats["Estagiário"]["id"]
+    r = client.put(f"/pessoas/categorias/{clt}/documentos-exigidos", headers=h_admin,
+                   json={"tipo_ids": [tipos["CTPS"]["id"], tipos["ASO"]["id"]]})
+    assert r.status_code == 200 and set(r.json()["tipo_ids"]) == {tipos["CTPS"]["id"], tipos["ASO"]["id"]}
+    client.put(f"/pessoas/categorias/{est}/documentos-exigidos", headers=h_admin,
+               json={"tipo_ids": [tipos["Termo de compromisso de estágio"]["id"], tipos["ASO"]["id"]]})
+    # o ASO vale para os dois vínculos; o CTPS só para CLT
+    exig = client.get(f"/pessoas/categorias/{clt}/documentos-exigidos", headers=h_admin).json()["tipo_ids"]
+    assert set(exig) == {tipos["CTPS"]["id"], tipos["ASO"]["id"]}
+    a = _pessoa(client, h_admin, nome="Ana CLT", categoria_id=clt)
+    b = _pessoa(client, h_admin, nome="Beto Estagiário", categoria_id=est)
+    pa = {x["tipo"] for x in client.get(f"/pessoas/{a['id']}", headers=h_admin).json()["pendencias"]}
+    pb = {x["tipo"] for x in client.get(f"/pessoas/{b['id']}", headers=h_admin).json()["pendencias"]}
+    assert pa == {"CTPS", "ASO"} and pb == {"Termo de compromisso de estágio", "ASO"}
+    # tirar o ASO do estagiário não mexe no CLT
+    client.put(f"/pessoas/categorias/{est}/documentos-exigidos", headers=h_admin,
+               json={"tipo_ids": [tipos["Termo de compromisso de estágio"]["id"]]})
+    assert tipos["ASO"]["id"] in client.get(f"/pessoas/categorias/{clt}/documentos-exigidos",
+                                            headers=h_admin).json()["tipo_ids"]
+
+
+def test_exigencia_por_unidade_e_excecoes_na_ficha(client, h_admin):
+    tipos = _tipos(client, h_admin)
+    obra = client.post("/pessoas/unidades", json={"nome": "Obra Norte"}, headers=h_admin).json()
+    nr35 = tipos["NR-35"]
+    client.put(f"/pessoas/tipos-documento/{nr35['id']}", headers=h_admin, json={
+        "nome": "NR-35", "validade_meses": 24, "obrigatorio": True, "unidades": [obra["id"]],
+        "descricao": "Certificado de trabalho em altura"})
+    p = _pessoa(client, h_admin, unidade_id=obra["id"])
+    outra = _pessoa(client, h_admin, nome="Fora da Obra")
+    assert [x["tipo"] for x in client.get(f"/pessoas/{p['id']}", headers=h_admin).json()["pendencias"]] == ["NR-35"]
+    assert client.get(f"/pessoas/{outra['id']}", headers=h_admin).json()["pendencias"] == []
+    # dispensa individual
+    r = client.put(f"/pessoas/{p['id']}/requisitos/{nr35['id']}", json={"exigido": False, "observacao": "afastado"},
+                   headers=h_admin)
+    assert r.json()[0]["dispensado"] is True
+    assert client.get(f"/pessoas/{p['id']}", headers=h_admin).json()["pendencias"] == []
+    # exigência individual a mais
+    cnh = tipos["CNH"]
+    client.put(f"/pessoas/{outra['id']}/requisitos/{cnh['id']}", json={"exigido": True}, headers=h_admin)
+    pend = client.get(f"/pessoas/{outra['id']}", headers=h_admin).json()["pendencias"]
+    assert [x["tipo"] for x in pend] == ["CNH"]
+    client.put(f"/pessoas/{outra['id']}/requisitos/{cnh['id']}", json={"exigido": None}, headers=h_admin)
+    assert client.get(f"/pessoas/{outra['id']}", headers=h_admin).json()["pendencias"] == []
+
+
+def test_validade_vencimentos_e_renovacao(client, h_admin):
+    aso = _tipos(client, h_admin)["ASO"]
+    p = _pessoa(client, h_admin)
     emitido = date.today() - timedelta(days=360)
     r = client.post(f"/pessoas/{p['id']}/documentos", headers=h_admin,
                     json={"tipo_id": aso["id"], "emitido_em": emitido.isoformat()})
     assert r.status_code == 201, r.text
     d = r.json()
     assert d["valido_ate"] == (emitido.replace(year=emitido.year + 1)).isoformat()
-    assert d["situacao"] == "vencendo"
+    assert d["situacao"] == "vencendo" and d["status"] == "aprovado"
     venc = client.get("/pessoas/vencimentos", headers=h_admin).json()
     assert [v["id"] for v in venc] == [d["id"]] and venc[0]["pessoa_nome"] == "Maria da Silva"
-
     novo = client.post(f"/pessoas/{p['id']}/documentos", headers=h_admin,
                        json={"tipo_id": aso["id"], "emitido_em": date.today().isoformat(),
                              "substitui_id": d["id"]}).json()
@@ -92,6 +150,70 @@ def test_documentos_validade_pendencias_e_renovacao(client, h_admin):
     assert client.get("/pessoas/vencimentos", headers=h_admin).json() == []
     docs = {x["id"]: x for x in client.get(f"/pessoas/{p['id']}/documentos", headers=h_admin).json()}
     assert docs[d["id"]]["situacao"] == "substituido"
+
+
+def _motivos(client, h):
+    return {x["tipo"]: x["motivo"] for x in client.get("/pessoas/eu", headers=h).json()["pendencias"]}
+
+
+def test_pessoa_envia_e_rh_analisa(client, db, h_admin):
+    from atmos.pessoas.models import Pessoa
+    from indoc.collab.models import Notification
+
+    tipos, cats = _tipos(client, h_admin), _categorias(client, h_admin)
+    client.put(f"/pessoas/categorias/{cats['CLT']['id']}/documentos-exigidos", headers=h_admin,
+               json={"tipo_ids": [tipos["ASO"]["id"], tipos["CTPS"]["id"]]})
+    p = _pessoa(client, h_admin, nome="Joana CLT", categoria_id=cats["CLT"]["id"], email="joana@x.com")
+    client.post(f"/pessoas/{p['id']}/acesso", headers=h_admin,
+                json={"username": "joana", "senha": "senha-forte-123"})
+    h = auth(token_de(client, "joana"))
+    eu = client.get("/pessoas/eu", headers=h).json()
+    assert {x["tipo"] for x in eu["pendencias"]} == {"ASO", "CTPS"}
+    # sem pessoas:ler ela não vê o cadastro: a lista traz só ela mesma
+    assert [x["nome"] for x in client.get("/pessoas", headers=h).json()["itens"]] == ["Joana CLT"]
+
+    r = client.post("/pessoas/eu/documentos", headers=h,
+                    data={"tipo_id": tipos["ASO"]["id"], "emitido_em": date.today().isoformat()},
+                    files={"arquivo": ("aso.pdf", b"%PDF-1.4 aso", "application/pdf")})
+    assert r.status_code == 201, r.text
+    enviado = r.json()
+    assert enviado["status"] == "pendente" and enviado["situacao"] == "em_analise"
+    assert _motivos(client, h)["ASO"] == "em_analise"
+    # documento que não é exigido dela é recusado
+    r = client.post("/pessoas/eu/documentos", headers=h, data={"tipo_id": tipos["CNH"]["id"]},
+                    files={"arquivo": ("cnh.pdf", b"%PDF", "application/pdf")})
+    assert r.status_code == 400
+    # o RH foi avisado e vê na fila
+    assert db.query(Notification).filter_by(tipo="pessoa_documento_enviado").count() >= 1
+    fila = client.get("/pessoas/documentos-em-analise", headers=h_admin).json()
+    assert [x["id"] for x in fila] == [enviado["id"]]
+    assert client.get("/pessoas/resumo", headers=h_admin).json()["documentos_em_analise"] == 1
+
+    # recusa exige motivo
+    assert client.post(f"/pessoas/{p['id']}/documentos/{enviado['id']}/analise", headers=h_admin,
+                       json={"aprovar": False}).status_code == 400
+    r = client.post(f"/pessoas/{p['id']}/documentos/{enviado['id']}/analise", headers=h_admin,
+                    json={"aprovar": False, "motivo": "Ilegível"})
+    assert r.json()["situacao"] == "recusado"
+    uid = db.query(Pessoa.usuario_id).filter_by(id=p["id"]).scalar()
+    n = db.query(Notification).filter_by(usuario_id=uid, tipo="pessoa_documento_analisado").one()
+    assert "Ilegível" in n.mensagem
+    assert _motivos(client, h)["ASO"] == "recusado"
+
+    # reenvio e aprovação: sai das pendências
+    r = client.post("/pessoas/eu/documentos", headers=h,
+                    data={"tipo_id": tipos["ASO"]["id"], "emitido_em": date.today().isoformat()},
+                    files={"arquivo": ("aso2.pdf", b"%PDF-1.4 aso2", "application/pdf")})
+    novo = r.json()
+    r = client.post(f"/pessoas/{p['id']}/documentos/{novo['id']}/analise", headers=h_admin, json={"aprovar": True})
+    assert r.json()["status"] == "aprovado" and r.json()["situacao"] == "valido"
+    assert [x["tipo"] for x in client.get("/pessoas/eu", headers=h).json()["pendencias"]] == ["CTPS"]
+    assert client.post(f"/pessoas/{p['id']}/documentos/{novo['id']}/analise", headers=h_admin,
+                       json={"aprovar": True}).status_code == 409
+
+
+def test_meus_documentos_sem_ficha(client, h_comum):
+    assert client.get("/pessoas/eu", headers=h_comum).status_code == 404
 
 
 def test_arquivo_e_foto(client, h_admin):
