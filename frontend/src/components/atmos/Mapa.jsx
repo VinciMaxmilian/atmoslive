@@ -24,6 +24,19 @@ function Enquadrar({ pontos }) {
   return null
 }
 
+/* O Leaflet só mede o contêiner ao nascer: quando a largura muda (sidebar
+   recolhida/expandida, janela redimensionada) ele precisa ser avisado. */
+function AcompanharTamanho() {
+  const mapa = useMap()
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const obs = new ResizeObserver(() => mapa.invalidateSize())
+    obs.observe(mapa.getContainer())
+    return () => obs.disconnect()
+  }, [mapa])
+  return null
+}
+
 export default function Mapa({ pontos = [], linha = null, altura = 420, aoClicar }) {
   const coords = useMemo(() => pontos.map(p => [p.lat, p.lon]), [pontos])
   const centro = coords[0] || [-15.78, -47.93]
@@ -33,6 +46,7 @@ export default function Mapa({ pontos = [], linha = null, altura = 420, aoClicar
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         <Enquadrar pontos={coords} />
+        <AcompanharTamanho />
         {linha && linha.length > 1 && <Polyline positions={linha} pathOptions={{ color: cor('accent'), weight: 4, opacity: 0.7 }} />}
         {pontos.map(p => (
           <CircleMarker key={p.id} center={[p.lat, p.lon]} radius={p.numero ? 11 : 8}

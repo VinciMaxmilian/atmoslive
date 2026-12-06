@@ -40,6 +40,7 @@ const rotas = grupos => grupos.flatMap(g => g.itens.map(i => i.para))
 const perfil = (plat, extra = {}) => ({ externo: false, isAdmin: true, plat, ...extra })
 
 beforeEach(() => {
+  try { localStorage.removeItem('atmos.sidebar.recolhida') } catch { /* ok */ }
   auth.isAdmin = true
   portal.externo = false
   estado.plat = plataforma()
@@ -178,6 +179,26 @@ describe('Navbar', () => {
     auth.isAdmin = false
     montar()
     expect(screen.queryByRole('button', { name: /Administração/ })).not.toBeInTheDocument()
+  })
+
+  it('recolhe a sidebar para os ícones, lembra a escolha e expande de novo', async () => {
+    montar('/grds')
+    await userEvent.click(screen.getByRole('button', { name: 'Recolher menu lateral' }))
+    expect(document.getElementById('sidebar')).toHaveClass('recolhida')
+    expect(document.documentElement).toHaveClass('sidebar-recolhida')
+    expect(localStorage.getItem('atmos.sidebar.recolhida')).toBe('1')
+    expect(screen.queryByRole('link', { name: /Indicadores/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Expandir menu lateral' }))
+    expect(document.getElementById('sidebar')).not.toHaveClass('recolhida')
+    expect(screen.getByRole('link', { name: /Indicadores/ })).toBeInTheDocument()
+  })
+
+  it('clicar num grupo com a sidebar recolhida expande e abre o grupo', async () => {
+    localStorage.setItem('atmos.sidebar.recolhida', '1')
+    montar('/painel')
+    await userEvent.click(screen.getByRole('button', { name: /Administração/ }))
+    expect(document.getElementById('sidebar')).not.toHaveClass('recolhida')
+    expect(screen.getByRole('link', { name: 'Auditoria' })).toBeInTheDocument()
   })
 
   it('no celular o botão de menu abre a gaveta e Esc fecha', async () => {

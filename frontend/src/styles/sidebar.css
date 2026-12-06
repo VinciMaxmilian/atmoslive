@@ -181,3 +181,37 @@ button.nav-menu-item { width: 100%; text-align: left; border: 0; background: non
 @media (prefers-reduced-motion: reduce) {
   .sidebar { transition: none; }
 }
+
+/* ─── Sidebar recolhida: só a faixa de ícones (desktop) ─── */
+.sidebar-topo { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; padding-right: 10px; }
+.sidebar-topo .wordmark { min-width: 0; }
+.sidebar-recolher {
+  flex: none;
+  width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 8px;
+  background: none; color: rgb(var(--c-ink) / 0.55); cursor: pointer;
+}
+.sidebar-recolher:hover { background: rgb(var(--c-ink) / 0.07); color: rgb(var(--c-ink)); }
+.sidebar-recolher svg { width: 18px; height: 18px; }
+
+@media (min-width: 1024px) {
+  :root.sidebar-recolhida { --sidebar-w: 64px; }
+  .sidebar { transition: width 180ms var(--ease); }
+  .app-header, .app-main { transition: left 180ms var(--ease), padding-left 180ms var(--ease); }
+  .sidebar.recolhida .sidebar-topo { flex-direction: column; gap: 4px; padding: 12px 0 6px; }
+  .sidebar.recolhida .wordmark { height: auto; padding: 0; gap: 0; }
+  .sidebar.recolhida .sidebar-texto,
+  .sidebar.recolhida .sidebar-gatilho-rotulo,
+  .sidebar.recolhida .sidebar-seta { display: none; }
+  .sidebar.recolhida .sidebar-nav { padding: 4px 8px 12px; scrollbar-width: none; }
+  .sidebar.recolhida .sidebar-gatilho,
+  .sidebar.recolhida .sidebar-atalhos .sidebar-item { justify-content: center; padding: 9px 0; }
+  .sidebar.recolhida .sidebar-grupo.ativo > .sidebar-gatilho { background: rgb(var(--c-accent) / 0.14); }
+}
+@media (max-width: 1023px) {
+  .sidebar-recolher { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .app-header, .app-main { transition: none; }
+}

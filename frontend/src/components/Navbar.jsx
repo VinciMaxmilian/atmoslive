@@ -31,6 +31,11 @@ function Icone({ nome }) {
   )
 }
 
+const CHAVE_RECOLHIDA = 'atmos.sidebar.recolhida'
+function lerRecolhida() {
+  try { return window.localStorage.getItem(CHAVE_RECOLHIDA) === '1' } catch { return false }
+}
+
 /**
  * Navegação: sidebar à esquerda (marca, atalhos e grupos que abrem e fecham)
  * e uma barra superior só com ferramentas (busca, documentação, notificações,
@@ -39,6 +44,9 @@ function Icone({ nome }) {
  * Um grupo aberto por vez (sanfona): o da rota atual abre sozinho e o
  * usuário pode abrir outro para espiar sem a lista crescer sem fim. Abaixo de 1024 px a sidebar vira uma gaveta, aberta pelo
  * botão de menu e fechada com Esc, clique fora ou troca de rota.
+ *
+ * No desktop a sidebar pode ser recolhida para uma faixa só de ícones (a
+ * escolha fica salva no navegador); clicar num grupo recolhido expande.
  */
 export default function Navbar() {
   const { user, logout, isAdmin } = useAuth()
@@ -61,8 +69,14 @@ export default function Navbar() {
   const itensConta = itensContaPara({ externo, isAdmin, plat })
 
   useEffect(() => { setContaAberta(false); setGaveta(false) }, [pathname])
+  const [recolhida, setRecolhida] = useState(lerRecolhida)
   const [aberto, setAberto] = useState(ativo)
   useEffect(() => { setAberto(ativo) }, [ativo])
+  useEffect(() => {
+    document.documentElement.classList.toggle('sidebar-recolhida', recolhida)
+    try { window.localStorage.setItem(CHAVE_RECOLHIDA, recolhida ? '1' : '0') } catch { /* modo privativo */ }
+    return () => document.documentElement.classList.remove('sidebar-recolhida')
+  }, [recolhida])
 
   useEffect(() => {
     if (!contaAberta && !gaveta) return undefined
@@ -80,7 +94,10 @@ export default function Navbar() {
     await logout()
     navigate('/login')
   }
-  const alternarGrupo = id => setAberto(a => (a === id ? null : id))
+  const alternarGrupo = id => {
+    if (recolhida) { setRecolhida(false); setAberto(id); return }
+    setAberto(a => (a === id ? null : id))
+  }
   const classeItem = ({ isActive }) => `sidebar-item${isActive ? ' active' : ''}`
   const contexto = externo ? portal?.organizacao?.nome || 'Portal externo'
     : plat?.organizacao?.nome
@@ -88,17 +105,28 @@ export default function Navbar() {
 
   return (
     <>
-      <aside id="sidebar" className={`sidebar${gaveta ? ' aberta' : ''}`} aria-label="Menu lateral">
-        <Link to={externo ? '/portal' : '/painel'} className="wordmark" aria-label="Atmos Live — início">
-          <span className="wordmark-marca" aria-hidden="true" />Atmos Live
-        </Link>
+      <aside id="sidebar" className={`sidebar${gaveta ? ' aberta' : ''}${recolhida ? ' recolhida' : ''}`} aria-label="Menu lateral">
+        <div className="sidebar-topo">
+          <Link to={externo ? '/portal' : '/painel'} className="wordmark" aria-label="Atmos Live — início">
+            <span className="wordmark-marca" aria-hidden="true" /><span className="sidebar-texto">Atmos Live</span>
+          </Link>
+          <button type="button" className="sidebar-recolher" onClick={() => setRecolhida(r => !r)}
+                  aria-label={recolhida ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+                  title={recolhida ? 'Expandir menu lateral' : 'Recolher menu lateral'} aria-pressed={recolhida}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"
+                 strokeLinejoin="round" aria-hidden="true">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="3" /><path d="M9.5 4.5v15" />
+              {recolhida ? <path d="M13.5 10l2 2-2 2" /> : <path d="M16 10l-2 2 2 2" />}
+            </svg>
+          </button>
+        </div>
 
         <nav className="sidebar-nav" aria-label="Navegação principal">
           {atalhos.length > 0 && (
             <div className="sidebar-atalhos">
               {atalhos.map(a => (
-                <NavLink key={a.para} to={a.para} className={classeItem}>
-                  <Icone nome="assistente" />{a.rotulo}
+                <NavLink key={a.para} to={a.para} className={classeItem} title={recolhida ? a.rotulo : undefined}>
+                  <Icone nome="assistente" /><span className="sidebar-texto">{a.rotulo}</span>
                 </NavLink>
               ))}
             </div>
@@ -107,13 +135,14 @@ export default function Navbar() {
             const expandido = aberto === g.id
             return (
               <section key={g.id} className={`sidebar-grupo${ativo === g.id ? ' ativo' : ''}`}>
-                <button type="button" className="sidebar-gatilho" aria-expanded={expandido}
-                        aria-controls={`grupo-${g.id}`} onClick={() => alternarGrupo(g.id)}>
+                <button type="button" className="sidebar-gatilho" aria-expanded={expandido && !recolhida}
+                        aria-controls={`grupo-${g.id}`} onClick={() => alternarGrupo(g.id)}
+                        title={recolhida ? g.rotulo : undefined}>
                   <Icone nome={g.id} />
                   <span className="sidebar-gatilho-rotulo">{g.rotulo}</span>
                   <span className="sidebar-seta" aria-hidden="true" />
                 </button>
-                {expandido && (
+                {expandido && !recolhida && (
                   <div id={`grupo-${g.id}`} className="sidebar-itens">
                     {g.itens.map(i => (
                       <NavLink key={i.para} to={i.para} end={i.fim} className={classeItem}
@@ -128,7 +157,7 @@ export default function Navbar() {
           })}
         </nav>
 
-        {contexto && (
+        {contexto && !recolhida && (
           <div className="sidebar-rodape">
             <span className="sidebar-org">{contexto}</span>
             {!externo && plat?.plano && <span className="sidebar-plano">Plano {plat.plano.nome}</span>}
