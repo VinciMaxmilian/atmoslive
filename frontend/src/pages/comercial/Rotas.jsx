@@ -15,7 +15,7 @@ export function Rotas() {
   const { dados, carregando } = useDados('/comercial/rotas')
   return (
     <Layout>
-      <div className="flex justify-between items-center">
+      <div className="page-head">
         <h1 className="page-title">Rotas de visita</h1>
         <Link className="btn btn-primary btn-sm" to="/comercial/clientes">+ Nova rota (pela carteira)</Link>
       </div>
@@ -67,7 +67,7 @@ export function RotaDetalhe() {
 
   return (
     <Layout>
-      <div className="flex justify-between items-center flex-wrap gap-2">
+      <div className="page-head">
         <div>
           <span className="kicker">{formatarData(r.data)} · {r.distancia_km?.toLocaleString('pt-BR')} km {r.metodo_distancia === 'linha_reta' ? '(estimado)' : '(pela rua)'}</span>
           <h1 className="page-title" style={{ marginTop: 4 }}>{r.nome}</h1>

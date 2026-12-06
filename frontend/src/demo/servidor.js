@@ -150,6 +150,27 @@ function montarRota(rota, clientes) {
   rota.paradas = ordem.map((x, i) => ({ id: rota.id * 100 + i + 1, ordem: i + 1, cliente_id: x.cliente.id, status: 'pendente',
     observacao: null, visitado_em: null, distancia_anterior_km: Math.round(x.km * 100) / 100 }))
 }
+/* Exemplo pronto: uma rota de hoje (com duas visitas feitas) e uma de ontem.
+   Semeada na primeira resposta, porque montarRota depende de constantes
+   definidas abaixo do carregamento do banco. */
+function semearRotas() {
+  if (db.rotas_semeadas) return
+  db.rotas_semeadas = true
+  if (db.rotas.length) return
+  const rep = db.representantes[0]
+  const comLocal = db.clientes.filter(c => c.lat && c.lon)
+  const nova = (id, nome, data, lista, status) => {
+    const r = { id, representante_id: 1, nome, data, origem_endereco: rep.base_endereco, origem_lat: rep.base_lat, origem_lon: rep.base_lon, voltar_origem: true, status }
+    montarRota(r, lista)
+    return r
+  }
+  const hoje = nova(1, 'Centro e Cambuí', hojeIso(), comLocal.slice(0, 5), 'em_andamento')
+  hoje.paradas.slice(0, 2).forEach((p, i) => { p.status = 'visitado'; p.visitado_em = agora(90 - i * 40) })
+  const ontem = nova(2, 'Barão Geraldo', dias(-1), comLocal.slice(5, 9), 'concluida')
+  ontem.paradas.forEach(p => { p.status = 'visitado'; p.visitado_em = agora(1440) })
+  db.rotas.push(hoje, ontem)
+}
+
 function rotaOut(r) {
   const paradas = r.paradas.map(p => {
     const c = db.clientes.find(x => x.id === p.cliente_id)
@@ -438,6 +459,18 @@ rota('get', '/hierarquia/tipos-documento', () => [{ id: 1, nome: 'Procedimento' 
 // ── despacho ───────────────────────────────────────────────────────────
 const NOME_MODULO = { pessoas: 'Pessoas', documentos: 'Documentos', atendimento: 'Atendimento', comercial: 'Comercial' }
 
+/* Resposta de rota sem simulação: uma lista vazia em que qualquer campo
+   lido (itens, acoes, dados…) também é uma lista vazia. As telas do núcleo
+   abrem "sem dados" em vez de quebrar. */
+function vazio() {
+  return new Proxy([], {
+    get(alvo, chave) {
+      if (chave in alvo || typeof chave === 'symbol' || chave === 'then' || chave === 'toJSON') return alvo[chave]
+      return vazio()
+    },
+  })
+}
+
 export async function responder(config) {
   const metodo = (config.method || 'get').toLowerCase()
   const url = (config.url || '').replace(/^https?:\/\/[^/]+/, '').replace(/^\/api/, '').split('?')[0]
@@ -446,12 +479,15 @@ export async function responder(config) {
   if (typeof corpo === 'string') { try { corpo = JSON.parse(corpo) } catch { /* form */ } }
   if (corpo instanceof FormData || corpo instanceof URLSearchParams) corpo = Object.fromEntries(corpo.entries())
   await new Promise(r => setTimeout(r, 120))
+  semearRotas()
   const achada = R.find(r => r.metodo === metodo && r.re.test(url))
   let status = 200
   let data
   try {
     if (!achada) {
-      data = metodo === 'get' ? [] : { ok: true }
+      // Rota sem simulação: lista vazia que também serve onde a tela espera
+      // um objeto paginado ({ itens, total }) ou um catálogo ({ acoes }).
+      data = metodo === 'get' ? vazio() : { ok: true }
     } else {
       if (achada.modulo && !ativo(achada.modulo)) throw new Erro(402, `Módulo ${NOME_MODULO[achada.modulo]} não faz parte do plano desta instalação`)
       const params = url.match(achada.re).groups || {}

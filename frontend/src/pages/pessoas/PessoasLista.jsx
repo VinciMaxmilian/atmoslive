@@ -40,7 +40,7 @@ export default function PessoasLista() {
   const plural = rotulo(plat, 'pessoa', true)
   return (
     <Layout>
-      <div className="flex justify-between items-center flex-wrap gap-2">
+      <div className="page-head">
         <h1 className="page-title">{plural}</h1>
         <div className="flex gap-2">
           <button className="btn btn-secondary btn-sm" type="button"

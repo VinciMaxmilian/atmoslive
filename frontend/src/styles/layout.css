@@ -253,8 +253,8 @@
   margin-bottom: 30px;
 }
 
-/* ─── Abaixo de 1360 px: menu colapsável (os grupos não cabem na barra) ─── */
-@media (max-width: 1359px) {
+/* ─── Abaixo de 1024 px: menu colapsável ─── */
+@media (max-width: 1023px) {
   .nav-principal, .header-ferramentas .busca-global, .usuario-nome,
   .usuario-menu .nav-seta { display: none; }
   .usuario-icone { display: block; }
@@ -275,7 +275,7 @@
   .menu-mobile-grupo .kicker { display: block; margin-bottom: 6px; }
   .menu-mobile .nav-menu-item { padding-left: 0; }
 }
-@media (min-width: 1360px) {
+@media (min-width: 1024px) {
   .menu-mobile { display: none; }
 }
 @media (max-width: 560px) {

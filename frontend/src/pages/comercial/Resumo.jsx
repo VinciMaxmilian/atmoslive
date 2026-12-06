@@ -14,7 +14,7 @@ export default function Resumo() {
   const carteira = r?.carteira || {}
   return (
     <Layout>
-      <div className="flex justify-between items-center flex-wrap gap-2">
+      <div className="page-head">
         <div>
           <span className="kicker">{eu?.representante?.nome || (eu?.gerir ? 'Gestão da equipe' : '')}</span>
           <h1 className="page-title" style={{ marginTop: 4 }}>Comercial</h1>

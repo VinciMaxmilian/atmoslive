@@ -61,17 +61,17 @@ export default function PessoaFicha() {
 
   return (
     <Layout>
-      <div className="flex justify-between items-center flex-wrap gap-2">
+      <div className="page-head ficha-topo">
         <div className="flex items-center gap-3">
           <Foto pessoa={p} />
           <div>
             <span className="kicker">{[p.categoria_nome, p.unidade_nome].filter(Boolean).join(' · ') || rotulo(plat, 'pessoa')}</span>
-            <h1 className="page-title" style={{ margin: '2px 0' }}>{p.nome}</h1>
+            <h1 className="page-title" style={{ margin: '2px 0 4px' }}>{p.nome}</h1>
             <span className={`badge ${p.situacao === 'ativo' ? 'badge-green' : 'badge-gray'}`}>{p.situacao}</span>
             {p.cargo && <span className="muted text-sm"> · {p.cargo}</span>}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2" style={{ alignSelf: 'center' }}>
           {iaAtiva(plat) && (
             <button className={`btn btn-secondary btn-sm${gerando ? ' btn-loading' : ''}`} type="button" onClick={gerarResumo} disabled={gerando}>
               Resumo com IA

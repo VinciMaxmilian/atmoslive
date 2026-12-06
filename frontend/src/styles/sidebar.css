@@ -1,0 +1,183 @@
+/* ═══════════ Atmos Live: sidebar + barra superior ═══════════
+   A navegação mora numa sidebar à esquerda (como a barra lateral
+   do Finder); a barra superior fica só com as ferramentas. Vem por último
+   e redefine o header antigo de layout.css e macos.css. */
+
+:root { --sidebar-w: 252px; }
+
+/* ─── Sidebar ─── */
+.sidebar {
+  position: fixed;
+  z-index: 110;
+  top: var(--header-margem);
+  bottom: var(--header-margem);
+  left: var(--header-margem);
+  width: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgb(var(--c-line) / 0.08);
+  border-radius: var(--r-lg);
+  background: rgb(var(--c-surface));
+  box-shadow: var(--sombra-1);
+}
+.sidebar .wordmark {
+  flex-shrink: 0;
+  height: var(--header-h);
+  padding: 0 18px;
+  white-space: nowrap;
+}
+.sidebar-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 10px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--c-ink) / 0.18) transparent;
+}
+.sidebar-atalhos { padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid rgb(var(--c-ink) / 0.07); }
+.sidebar-grupo + .sidebar-grupo { margin-top: 2px; }
+
+.sidebar-gatilho, .sidebar-atalhos .sidebar-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: rgb(var(--c-ink) / 0.86);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sidebar-gatilho:hover, .sidebar-atalhos .sidebar-item:hover { background: rgb(var(--c-ink) / 0.06); }
+.sidebar-gatilho-rotulo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-icone { width: 17px; height: 17px; flex-shrink: 0; color: rgb(var(--c-accent)); }
+.sidebar-seta {
+  width: 7px; height: 7px; flex-shrink: 0; margin-right: 2px;
+  border-right: 1.5px solid rgb(var(--c-ink) / 0.4);
+  border-bottom: 1.5px solid rgb(var(--c-ink) / 0.4);
+  transform: rotate(-45deg);
+  transition: transform 160ms var(--ease);
+}
+.sidebar-gatilho[aria-expanded='true'] .sidebar-seta { transform: rotate(45deg); margin-top: -3px; }
+
+.sidebar-itens { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 6px; }
+.sidebar-item {
+  display: block;
+  padding: 6px 10px 6px 37px;
+  border-radius: 8px;
+  color: rgb(var(--c-ink) / 0.78);
+  font-size: 13px;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-item:hover { background: rgb(var(--c-ink) / 0.06); color: rgb(var(--c-ink)); }
+.sidebar-item.active,
+.sidebar-atalhos .sidebar-item.active {
+  background: rgb(var(--c-accent));
+  color: rgb(255 255 255);
+  font-weight: 500;
+}
+.sidebar-atalhos .sidebar-item.active .sidebar-icone { color: rgb(255 255 255); }
+.sidebar-item:focus-visible, .sidebar-gatilho:focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: -2px; }
+
+.sidebar-rodape {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 18px 14px;
+  border-top: 1px solid rgb(var(--c-ink) / 0.07);
+  font-size: 12px;
+}
+.sidebar-org { font-weight: 600; color: rgb(var(--c-ink) / 0.86); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-plano { color: rgb(var(--c-muted)); }
+
+/* ─── Barra superior: só ferramentas ─── */
+.app-header, .app-header.rolado {
+  position: fixed;
+  z-index: 100;
+  inset: var(--header-margem) var(--header-margem) auto calc(var(--sidebar-w) + 2 * var(--header-margem));
+  max-width: none;
+  margin: 0;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 14px;
+  border: 1px solid rgb(var(--c-line) / 0.08);
+  border-radius: var(--r-lg);
+  background: rgb(var(--c-surface));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--sombra-1);
+}
+.app-header .busca-global { flex: 0 1 380px; min-width: 0; margin: 0; }
+.app-header .busca-global .input { width: 100%; padding: 8px 12px; font-size: 13px; }
+.app-header .busca-global .btn { display: none; }
+.app-header .header-ferramentas { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+.usuario-menu { position: relative; }
+.usuario-btn {
+  display: flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 10px 0 4px;
+  border: 0; border-radius: var(--r-pill);
+  background: none; color: rgb(var(--c-ink)); cursor: pointer;
+  font-size: 13px; font-weight: 500;
+}
+.usuario-btn:hover, .usuario-btn[aria-expanded='true'] { background: rgb(var(--c-ink) / 0.07); }
+.usuario-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgb(var(--c-accent)); color: rgb(255 255 255);
+  font-size: 12px; font-weight: 700;
+}
+.usuario-btn .usuario-nome {
+  display: inline; font-family: var(--font-sans); font-size: 13px;
+  text-transform: none; letter-spacing: 0;
+}
+.usuario-menu .nav-menu { left: auto; right: 0; min-width: 230px; }
+.nav-menu-cabecalho { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 10px; margin-bottom: 4px; border-bottom: 1px solid rgb(var(--c-ink) / 0.08); }
+.nav-menu-cabecalho small { color: rgb(var(--c-muted)); font-size: 11px; }
+button.nav-menu-item { width: 100%; text-align: left; border: 0; background: none; font: inherit; cursor: pointer; }
+
+/* ─── Conteúdo ─── */
+.app-main {
+  padding-top: calc(var(--header-h) + var(--header-margem) + 28px);
+  padding-left: calc(var(--sidebar-w) + var(--header-margem));
+}
+.app-main > .container { max-width: 1320px; }
+
+.menu-mobile-btn { display: none; }
+.sidebar-veu { display: none; }
+
+/* ─── Abaixo de 1024 px: a sidebar vira gaveta ─── */
+@media (max-width: 1023px) {
+  .sidebar {
+    transform: translateX(calc(-100% - 2 * var(--header-margem)));
+    transition: transform 220ms var(--ease);
+    box-shadow: var(--sombra-3);
+  }
+  .sidebar.aberta { transform: none; }
+  .sidebar-veu { display: block; position: fixed; inset: 0; z-index: 105; background: rgb(0 0 0 / 0.25); }
+  .app-header, .app-header.rolado { left: var(--header-margem); }
+  .menu-mobile-btn { display: inline-flex; }
+  .app-main { padding-left: 0; }
+  .app-header .busca-global { display: flex; }
+  .usuario-btn .usuario-nome { display: none; }
+}
+@media (max-width: 560px) {
+  .app-header .busca-global { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar { transition: none; }
+}

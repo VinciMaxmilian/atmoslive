@@ -12,31 +12,46 @@ import ThemeToggle from './ThemeToggle'
 // Gerado por `npm run docs:app` (docs-site) em frontend/public/docs.
 const DOCS_URL = '/docs/index.html'
 
+/* Ícones dos grupos (traço fino, no estilo dos símbolos do macOS). */
+const ICONES = {
+  pessoas: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2" /></>,
+  trabalho: <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8.5 12.2l2.4 2.4 4.6-5" /></>,
+  documentos: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></>,
+  atendimento: <><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z" /></>,
+  comercial: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></>,
+  admin: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>,
+  assistente: <><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></>,
+}
+function Icone({ nome }) {
+  return (
+    <svg className="sidebar-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONES[nome] || <circle cx="12" cy="12" r="7" />}
+    </svg>
+  )
+}
+
 /**
- * Header fixo: marca, menus por grupo, busca, notificações, tema e conta.
+ * Navegação: sidebar à esquerda (marca, atalhos e grupos que abrem e fecham)
+ * e uma barra superior só com ferramentas (busca, documentação, notificações,
+ * tema e conta).
  *
- * Menus abrem por clique (e por hover no desktop), fecham com Esc, clique
- * fora e troca de rota. Abaixo de 1024 px a navegação vira um menu
- * colapsável que lista todos os grupos.
+ * Um grupo aberto por vez (sanfona): o da rota atual abre sozinho e o
+ * usuário pode abrir outro para espiar sem a lista crescer sem fim. Abaixo de 1024 px a sidebar vira uma gaveta, aberta pelo
+ * botão de menu e fechada com Esc, clique fora ou troca de rota.
  */
 export default function Navbar() {
   const { user, logout, isAdmin } = useAuth()
   const { externo, portal } = usePortal()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const [aberto, setAberto] = useState(null)      // id do menu aberto
-  const [mobile, setMobile] = useState(false)
-  const [rolado, setRolado] = useState(false)
-  const raiz = useRef(null)
-  // O hover abre o menu; o clique que vem logo depois (o mesmo gesto de quem
-  // usa mouse) não pode fechá-lo de novo.
-  const abertoPorHover = useRef(false)
-  const fechamento = useRef(null)
-  useEffect(() => () => clearTimeout(fechamento.current), [])
+  const [contaAberta, setContaAberta] = useState(false)
+  const [gaveta, setGaveta] = useState(false)
+  const conta = useRef(null)
 
   // FASE 96: o que está desligado por feature flag some do menu.
   const flags = useFlags()
-  // Atmos: o que está fora do plano (módulo ou IA) também some.
+  // Atmos Live: o que está fora do plano (módulo ou IA) também some.
   const plat = usePlataforma()
   const grupos = navegacaoPara({ externo, isAdmin, plat })
     .map(g => ({ ...g, itens: filtrarPorFlags(g.itens, flags) }))
@@ -45,85 +60,93 @@ export default function Navbar() {
   const ativo = grupoDaRota(grupos, pathname)
   const itensConta = itensContaPara({ externo, isAdmin, plat })
 
-  useEffect(() => { setAberto(null); setMobile(false) }, [pathname])
+  useEffect(() => { setContaAberta(false); setGaveta(false) }, [pathname])
+  const [aberto, setAberto] = useState(ativo)
+  useEffect(() => { setAberto(ativo) }, [ativo])
 
   useEffect(() => {
-    const aoRolar = () => setRolado(window.scrollY > 12)
-    window.addEventListener('scroll', aoRolar, { passive: true })
-    return () => window.removeEventListener('scroll', aoRolar)
-  }, [])
-
-  useEffect(() => {
-    if (!aberto && !mobile) return undefined
-    const tecla = e => { if (e.key === 'Escape') { setAberto(null); setMobile(false) } }
-    const clique = e => { if (raiz.current && !raiz.current.contains(e.target)) setAberto(null) }
+    if (!contaAberta && !gaveta) return undefined
+    const tecla = e => { if (e.key === 'Escape') { setContaAberta(false); setGaveta(false) } }
+    const clique = e => { if (conta.current && !conta.current.contains(e.target)) setContaAberta(false) }
     document.addEventListener('keydown', tecla)
     document.addEventListener('mousedown', clique)
     return () => {
       document.removeEventListener('keydown', tecla)
       document.removeEventListener('mousedown', clique)
     }
-  }, [aberto, mobile])
+  }, [contaAberta, gaveta])
 
   async function sair() {
     await logout()
     navigate('/login')
   }
-
-  const classeItem = ({ isActive }) => `nav-menu-item${isActive ? ' active' : ''}`
+  const alternarGrupo = id => setAberto(a => (a === id ? null : id))
+  const classeItem = ({ isActive }) => `sidebar-item${isActive ? ' active' : ''}`
+  const contexto = externo ? portal?.organizacao?.nome || 'Portal externo'
+    : plat?.organizacao?.nome
+  const demo = import.meta.env.VITE_DEMO === 'true'
 
   return (
-    <header className={`app-header${rolado ? ' rolado' : ''}`} ref={raiz}>
-      <div className="container app-header-inner">
+    <>
+      <aside id="sidebar" className={`sidebar${gaveta ? ' aberta' : ''}`} aria-label="Menu lateral">
         <Link to={externo ? '/portal' : '/painel'} className="wordmark" aria-label="Atmos Live — início">
           <span className="wordmark-marca" aria-hidden="true" />Atmos Live
         </Link>
 
-        <nav className="nav-principal" aria-label="Navegação principal">
-          {grupos.map(g => (
-            <div key={g.id} className={`nav-grupo${ativo === g.id ? ' ativo' : ''}`}
-                 onMouseEnter={() => {
-                   clearTimeout(fechamento.current)
-                   abertoPorHover.current = true
-                   setAberto(g.id)
-                 }}
-                 onMouseLeave={() => {
-                   abertoPorHover.current = false
-                   // Pequena tolerância: um movimento torto a caminho do menu
-                   // não pode fechá-lo. Voltar ao grupo cancela o fechamento.
-                   clearTimeout(fechamento.current)
-                   fechamento.current = setTimeout(
-                     () => setAberto(a => (a === g.id ? null : a)), 180)
-                 }}>
-              <button type="button" className="nav-gatilho" aria-haspopup="true"
-                      aria-expanded={aberto === g.id}
-                      onClick={() => {
-                        if (abertoPorHover.current) { abertoPorHover.current = false; setAberto(g.id); return }
-                        setAberto(a => (a === g.id ? null : g.id))
-                      }}>
-                {g.rotulo} <span className="nav-seta" aria-hidden="true">▾</span>
-              </button>
-              {aberto === g.id && (
-                <div className="nav-menu" role="menu" aria-label={g.rotulo}>
-                  {g.itens.map(i => (
-                    <NavLink key={i.para} to={i.para} end={i.fim} role="menuitem" className={classeItem}>
-                      {i.rotulo}
-                      {i.desc && <small>{i.desc}</small>}
-                    </NavLink>
-                  ))}
-                </div>
-              )}
+        <nav className="sidebar-nav" aria-label="Navegação principal">
+          {atalhos.length > 0 && (
+            <div className="sidebar-atalhos">
+              {atalhos.map(a => (
+                <NavLink key={a.para} to={a.para} className={classeItem}>
+                  <Icone nome="assistente" />{a.rotulo}
+                </NavLink>
+              ))}
             </div>
-          ))}
-          {atalhos.map(a => (
-            <div key={a.para} className="nav-grupo">
-              <NavLink to={a.para} className="nav-link">{a.rotulo}</NavLink>
-            </div>
-          ))}
+          )}
+          {grupos.map(g => {
+            const expandido = aberto === g.id
+            return (
+              <section key={g.id} className={`sidebar-grupo${ativo === g.id ? ' ativo' : ''}`}>
+                <button type="button" className="sidebar-gatilho" aria-expanded={expandido}
+                        aria-controls={`grupo-${g.id}`} onClick={() => alternarGrupo(g.id)}>
+                  <Icone nome={g.id} />
+                  <span className="sidebar-gatilho-rotulo">{g.rotulo}</span>
+                  <span className="sidebar-seta" aria-hidden="true" />
+                </button>
+                {expandido && (
+                  <div id={`grupo-${g.id}`} className="sidebar-itens">
+                    {g.itens.map(i => (
+                      <NavLink key={i.para} to={i.para} end={i.fim} className={classeItem}
+                               title={i.desc || undefined}>
+                        {i.rotulo}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )
+          })}
         </nav>
 
+        {contexto && (
+          <div className="sidebar-rodape">
+            <span className="sidebar-org">{contexto}</span>
+            {!externo && plat?.plano && <span className="sidebar-plano">Plano {plat.plano.nome}</span>}
+          </div>
+        )}
+      </aside>
+      {gaveta && <div className="sidebar-veu" aria-hidden="true" onClick={() => setGaveta(false)} />}
+
+      <header className="app-header">
+        <button type="button" className="icone-btn menu-mobile-btn" aria-expanded={gaveta}
+                aria-controls="sidebar" aria-label={gaveta ? 'Fechar menu' : 'Abrir menu'}
+                onClick={() => setGaveta(m => !m)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            {gaveta ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+          </svg>
+        </button>
+        <BuscaGlobal />
         <div className="header-ferramentas">
-          <BuscaGlobal />
           {/* Documentação (P7): site estático em /docs/, fora do React Router. */}
           <a className="icone-btn" href={DOCS_URL} target="_blank" rel="noopener noreferrer"
              aria-label="Documentação" title="Documentação">
@@ -135,80 +158,38 @@ export default function Navbar() {
           </a>
           <SinoNotificacoes />
           <ThemeToggle />
-          <div className="nav-grupo usuario-menu">
-            <button type="button" className="nav-gatilho" aria-haspopup="true"
-                    aria-expanded={aberto === 'conta'} aria-label="Conta"
-                    onClick={() => setAberto(a => (a === 'conta' ? null : 'conta'))}>
+          <div className="usuario-menu" ref={conta}>
+            <button type="button" className="usuario-btn" aria-haspopup="true"
+                    aria-expanded={contaAberta} aria-label="Conta"
+                    onClick={() => setContaAberta(a => !a)}>
+              <span className="usuario-avatar" aria-hidden="true">
+                {(user?.username || '?').slice(0, 1).toUpperCase()}
+              </span>
               <span className="usuario-nome">{user?.username}</span>
-              <svg className="usuario-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                   strokeWidth="1.25" aria-hidden="true">
-                <circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
-              </svg>
-              <span className="nav-seta" aria-hidden="true">▾</span>
             </button>
-            {aberto === 'conta' && (
+            {contaAberta && (
               <div className="nav-menu" role="menu" aria-label="Conta">
-                <div className="nav-menu-item" style={{ cursor: 'default' }}>
+                <div className="nav-menu-cabecalho">
                   <strong>{user?.username}</strong>
                   <small>{externo ? portal?.organizacao?.nome || 'externo'
                     : [plat?.organizacao?.nome, plat?.plano && `plano ${plat.plano.nome}`].filter(Boolean).join(' · ') || user?.role}</small>
                 </div>
                 {itensConta.map(i => (
-                  <NavLink key={i.para} to={i.para} role="menuitem" className={classeItem}>{i.rotulo}</NavLink>
+                  <NavLink key={i.para} to={i.para} role="menuitem"
+                           className={({ isActive }) => `nav-menu-item${isActive ? ' active' : ''}`}>{i.rotulo}</NavLink>
                 ))}
-                {import.meta.env.VITE_DEMO === 'true' && (
-                  <button type="button" role="menuitem" className="nav-menu-item btn-link"
-                          style={{ width: '100%', textAlign: 'left', textDecoration: 'none' }}
+                {demo && (
+                  <button type="button" role="menuitem" className="nav-menu-item"
                           onClick={async () => { (await import('../demo/servidor')).restaurarDemo(); window.location.assign('/painel') }}>
                     Restaurar dados de exemplo
                   </button>
                 )}
-                <button type="button" role="menuitem" className="nav-menu-item btn-link"
-                        style={{ width: '100%', textAlign: 'left', textDecoration: 'none' }} onClick={sair}>
-                  Sair
-                </button>
+                <button type="button" role="menuitem" className="nav-menu-item" onClick={sair}>Sair</button>
               </div>
             )}
           </div>
-          <button type="button" className="icone-btn menu-mobile-btn" aria-expanded={mobile}
-                  aria-controls="menu-mobile" aria-label={mobile ? 'Fechar menu' : 'Abrir menu'}
-                  onClick={() => setMobile(m => !m)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
-              {mobile ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-            </svg>
-          </button>
         </div>
-      </div>
-
-      {mobile && (
-        <div id="menu-mobile" className="menu-mobile">
-          <BuscaGlobal />
-          {atalhos.length > 0 && (
-            <div className="menu-mobile-grupo">
-              {atalhos.map(a => (
-                <NavLink key={a.para} to={a.para} className={classeItem}>{a.rotulo}</NavLink>
-              ))}
-            </div>
-          )}
-          {grupos.map(g => (
-            <div key={g.id} className="menu-mobile-grupo">
-              <span className="kicker">{g.rotulo}</span>
-              {g.itens.map(i => (
-                <NavLink key={i.para} to={i.para} end={i.fim} className={classeItem}>{i.rotulo}</NavLink>
-              ))}
-            </div>
-          ))}
-          <div className="menu-mobile-grupo">
-            <span className="kicker">Conta</span>
-            <a className="nav-menu-item" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
-              Documentação
-            </a>
-            {itensConta.map(i => <NavLink key={i.para} to={i.para} className={classeItem}>{i.rotulo}</NavLink>)}
-            <button type="button" className="nav-menu-item btn-link" onClick={sair}
-                    style={{ textDecoration: 'none' }}>Sair</button>
-          </div>
-        </div>
-      )}
-    </header>
+      </header>
+    </>
   )
 }

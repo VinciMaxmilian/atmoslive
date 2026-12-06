@@ -33,7 +33,7 @@ export function Vendas() {
   const comissoes = (dados || []).reduce((s, v) => s + Number(v.comissao_valor), 0)
   return (
     <Layout>
-      <div className="flex justify-between items-center">
+      <div className="page-head">
         <h1 className="page-title">Vendas e comissões</h1>
         {eu?.representante && <button className="btn btn-primary btn-sm" type="button" onClick={() => setNova(true)}>+ Venda</button>}
       </div>
@@ -106,7 +106,7 @@ export function Despesas() {
   for (const d of dados || []) porTipo[d.tipo] = (porTipo[d.tipo] || 0) + Number(d.valor)
   return (
     <Layout>
-      <div className="flex justify-between items-center">
+      <div className="page-head">
         <h1 className="page-title">Custos</h1>
         {eu?.representante && <button className="btn btn-primary btn-sm" type="button" onClick={() => setNova(true)}>+ Custo</button>}
       </div>
@@ -147,7 +147,7 @@ export function Relatorio() {
   const t = rel?.totais
   return (
     <Layout>
-      <div className="flex justify-between items-center">
+      <div className="page-head">
         <h1 className="page-title">Relatório comercial</h1>
         {iaAtiva(plat) && <button className={`btn btn-secondary btn-sm${analisando ? ' btn-loading' : ''}`} type="button" onClick={analisar} disabled={analisando}>Analisar com IA</button>}
       </div>

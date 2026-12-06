@@ -65,22 +65,11 @@
   --sombra-3: 0 24px 64px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.35);
 }
 
-/* ─── Fundo: o vidro só "aparece" se houver o que desfocar atrás ─── */
+/* ─── Fundo: cor lisa e neutra, sem brilhos ─── */
 body {
   font-size: 14px;
   letter-spacing: -0.005em;
-  background:
-    radial-gradient(1100px 620px at 8% -12%, rgb(var(--c-accent) / 0.12), transparent 60%),
-    radial-gradient(900px 560px at 100% 0%, rgb(175 82 222 / 0.08), transparent 60%),
-    rgb(var(--c-canvas));
-  background-attachment: fixed;
-}
-:root[data-theme='dark'] body {
-  background:
-    radial-gradient(1100px 620px at 8% -12%, rgb(var(--c-accent) / 0.18), transparent 60%),
-    radial-gradient(900px 560px at 100% 0%, rgb(191 90 242 / 0.12), transparent 60%),
-    rgb(var(--c-canvas));
-  background-attachment: fixed;
+  background: rgb(var(--c-canvas));
 }
 
 h1, h2, h3, h4 { letter-spacing: -0.02em; }
@@ -316,13 +305,12 @@ tbody tr:hover { background: rgb(var(--c-accent) / 0.05); }
   text-transform: none;
   letter-spacing: -0.02em;
 }
-/* Ícone de app: quadrado arredondado com gradiente do acento. */
+/* Ícone de app: quadrado arredondado na cor do acento. */
 .wordmark-marca {
   width: 24px; height: 24px;
   border: 0;
   border-radius: 7px;
-  background: linear-gradient(160deg, rgb(90 170 255), rgb(var(--c-accent)) 55%, rgb(0 88 208));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), var(--sombra-1);
+  background: rgb(var(--c-accent));
 }
 .wordmark-marca::after {
   inset: 7px 6px auto 6px;
@@ -421,7 +409,7 @@ tbody tr:hover { background: rgb(var(--c-accent) / 0.05); }
 .sino-item.nao-lida { background: rgb(var(--c-accent) / 0.06); }
 
 /* Menu móvel: folha de vidro abaixo da barra. */
-@media (max-width: 1359px) {
+@media (max-width: 1023px) {
   .menu-mobile {
     inset: calc(var(--header-h) + var(--header-margem) + 6px) var(--header-margem) var(--header-margem);
     border-radius: var(--r-lg);
@@ -475,28 +463,3 @@ tbody tr:hover { background: rgb(var(--c-accent) / 0.05); }
 }
 .leaflet-tooltip.mapa-numero::before { display: none; }
 .leaflet-container { font-family: var(--font-sans); }
-
-/* ─── Atmos Live: header que cabe na barra ───
-   Marca e ferramentas não encolhem; a busca cede espaço primeiro e, quando
-   nem assim cabe, o menu colapsa (breakpoint de 1360 px no layout). */
-.app-header, .app-header.rolado { max-width: 1440px; }
-.app-header-inner { gap: 14px; }
-.wordmark { flex-shrink: 0; white-space: nowrap; }
-.app-header .container { max-width: none; }
-.nav-principal { flex-shrink: 0; }
-.nav-gatilho, .nav-link { white-space: nowrap; padding: 6px 10px; }
-.header-ferramentas { flex: 1 1 auto; min-width: 0; justify-content: flex-end; gap: 8px; }
-.header-ferramentas > * { flex-shrink: 0; }
-.header-ferramentas .busca-global { flex: 0 1 220px; min-width: 120px; width: auto; }
-@media (max-width: 1599px) {
-  .usuario-nome, .usuario-menu .nav-seta { display: none; }
-  .usuario-icone { display: block; }
-}
-
-/* Menus longos (Administração) ganham limite de altura e rolagem própria. */
-.nav-menu {
-  max-height: calc(100vh - var(--header-h) - var(--header-margem) * 2 - 24px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}

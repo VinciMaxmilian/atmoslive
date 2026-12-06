@@ -41,7 +41,7 @@ export default function Carteira() {
 
   return (
     <Layout>
-      <div className="flex justify-between items-center flex-wrap gap-2">
+      <div className="page-head">
         <h1 className="page-title">Carteira</h1>
         <div className="flex gap-2">
           {semLocal > 0 && <button className={`btn btn-secondary btn-sm${localizando ? ' btn-loading' : ''}`} type="button" onClick={localizar} disabled={localizando}>Localizar no mapa ({semLocal})</button>}

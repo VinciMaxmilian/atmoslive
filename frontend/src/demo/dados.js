@@ -167,7 +167,17 @@ export function criarBanco() {
     materiais: [{ id: 1, nome: 'Capacete de segurança', codigo: 'CA 31469', unidade_medida: 'un', descricao: null, ativo: true },
       { id: 2, nome: 'Luva de vaqueta', codigo: 'CA 10223', unidade_medida: 'par', descricao: null, ativo: true }],
     entregas: [{ id: 1, material_id: 1, pessoa_id: 2, quantidade: '1', entregue_em: dias(-60), devolvido_em: null, observacao: null }],
-    lancamentos: [], comunicados: [{ id: 1, titulo: 'Confraternização de fim de ano', conteudo: 'Dia 19, às 18h, na matriz. Confirme presença com o RH.', status: 'publicado', unidade_id: null, publicado_em: agora(3000), criado_em: agora(3000) }],
+    lancamentos: [
+      ['entrada', 'Mensalidade do plano de saúde (desconto)', 1840.00, -2, null, 'Folha'],
+      ['saida', 'Vale-transporte', 1260.50, -3, null, 'Boleto'],
+      ['saida', 'Treinamento NR-35 (turma dezembro)', 980.00, -5, null, 'PIX'],
+      ['saida', 'Uniformes e EPIs', 645.90, -8, 2, 'Cartão'],
+      ['entrada', 'Reembolso de seguro', 420.00, -12, null, 'Transferência'],
+      ['saida', 'Confraternização de fim de ano (sinal)', 1500.00, -1, null, 'PIX'],
+    ].map(([tipo, descricao, valor, d, pessoa_id, forma], i) => ({
+      id: i + 1, tipo, categoria: tipo === 'entrada' ? 'Benefícios' : descricao.split(' ')[0], descricao,
+      valor: valor.toFixed(2), data: dias(d), pessoa_id, unidade_id: 1, forma_pagamento: forma })),
+    comunicados: [{ id: 1, titulo: 'Confraternização de fim de ano', conteudo: 'Dia 19, às 18h, na matriz. Confirme presença com o RH.', status: 'publicado', unidade_id: null, publicado_em: agora(3000), criado_em: agora(3000) }],
     notificacoes: [
       { id: 1, tipo: 'documento_vencendo', titulo: '3 documento(s) de pessoas vencendo ou vencidos', mensagem: null, link: '/pessoas/vencimentos', estado: 'nao_lida', created_at: agora(30) },
       { id: 2, tipo: 'atendimento_escalado', titulo: 'Conversa #2 precisa de atendente', mensagem: 'Marcos Lima', link: '/atendimento?conversa=2', estado: 'nao_lida', created_at: agora(12) },

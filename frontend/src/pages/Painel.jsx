@@ -11,7 +11,7 @@ export default function Painel() {
 
   return (
     <Layout>
-      <div className="flex justify-between items-center flex-wrap gap-2">
+      <div className="page-head">
         <div>
           <span className="kicker">{plat?.organizacao?.nome}</span>
           <h1 className="page-title" style={{ marginTop: 4 }}>Painel</h1>

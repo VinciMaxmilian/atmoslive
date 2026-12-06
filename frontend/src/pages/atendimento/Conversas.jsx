@@ -5,7 +5,7 @@ import { Aviso, Carregando, formatarDataHora, useAviso, useDados } from '../../c
 import api from '../../api'
 import { iaAtiva, integracaoAtiva, pode, rotulo, usePlataforma } from '../../lib/plataforma'
 
-const FILTROS = [['', 'Todas'], ['escalada', 'Esperando atendente'], ['aberta', 'Com o assistente'], ['resolvida', 'Resolvidas']]
+const FILTROS = [['', 'Todas'], ['escalada', 'Esperando'], ['aberta', 'Assistente'], ['resolvida', 'Resolvidas']]
 const STATUS = { aberta: ['badge-blue', 'com o assistente'], escalada: ['badge-orange', 'esperando atendente'], resolvida: ['badge-green', 'resolvida'] }
 const CANAL = { whatsapp: 'WhatsApp', instagram: 'Instagram', web: 'Site', interno: 'Teste' }
 const PAPEL = { cliente: 'Cliente', assistente: 'Assistente', atendente: 'Atendente', sistema: 'Sistema' }
@@ -32,51 +32,86 @@ export default function Conversas() {
     setParams(p)
   }
   const r = resumo.dados
+  const itens = lista.dados?.itens || []
   return (
     <Layout>
-      <div className="flex justify-between items-center flex-wrap gap-2">
+      <div className="page-head">
         <h1 className="page-title">{rotulo(plat, 'conversa', true)}</h1>
-        {r && <div className="chips">
-          <span className="chip">Esperando: {r.escaladas}</span>
-          <span className="chip">{iaAtiva(plat) ? 'Com o assistente' : 'Abertas'}: {r.abertas}</span>
-          <span className="chip">Hoje: {r.hoje}</span>
-          {r.avaliacao_media && <span className="chip">Nota média: {r.avaliacao_media}</span>}
-          {iaAtiva(plat) && <span className="chip">Resolvidas pela IA (30d): {r.taxa_resolucao_ia_30d}%</span>}
-          {r.canal === 'nenhum' && <span className="chip">⚠ nenhum canal configurado</span>}
-        </div>}
+        {r && (
+          <div className="metricas-linha">
+            <Metrica rotulo="Esperando" valor={r.escaladas} destaque={r.escaladas > 0} />
+            <Metrica rotulo={iaAtiva(plat) ? 'Com o assistente' : 'Abertas'} valor={r.abertas} />
+            <Metrica rotulo="Hoje" valor={r.hoje} />
+            {r.avaliacao_media && <Metrica rotulo="Nota média" valor={r.avaliacao_media} />}
+            {iaAtiva(plat) && <Metrica rotulo="Resolvidas pela IA (30 dias)" valor={`${r.taxa_resolucao_ia_30d}%`} />}
+          </div>
+        )}
       </div>
+      {r?.canal === 'nenhum' && <div className="alert alert-warning">Nenhum canal configurado: as conversas só chegam depois de ligar WhatsApp, Instagram ou o chat do site.</div>}
       {!iaAtiva(plat) && plat && <p className="muted text-sm">Seu plano não inclui IA: toda conversa nova vai para a fila dos atendentes. O plano Premium liga o assistente automático.</p>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 340px) 1fr', gap: 16, alignItems: 'start' }}>
-        <div className="card" style={{ padding: 12 }}>
-          <div className="flex gap-1 flex-wrap" style={{ marginBottom: 8 }}>
-            {FILTROS.map(([v, n]) => (
-              <button key={v} type="button" className={`chip${status === v ? ' chip-ativo' : ''}`} onClick={() => ir('status', v)}>{n}</button>
-            ))}
-            <button type="button" className={`chip${minhas ? ' chip-ativo' : ''}`} onClick={() => ir('minhas', minhas ? '' : '1')}>Minhas</button>
+      <div className="caixa-entrada">
+        <section className="card caixa-lista" aria-label="Conversas">
+          <div className="caixa-filtros">
+            <div className="glass-tabs" role="tablist" aria-label="Filtrar conversas">
+              {FILTROS.map(([v, n]) => (
+                <button key={v} type="button" role="tab" aria-selected={status === v}
+                        className={`glass-tab-btn${status === v ? ' tab-active' : ''}`} onClick={() => ir('status', v)}>{n}</button>
+              ))}
+            </div>
+            <label className="caixa-minhas">
+              <input type="checkbox" checked={minhas} onChange={() => ir('minhas', minhas ? '' : '1')} /> Só as minhas
+            </label>
           </div>
           {lista.carregando && !lista.dados ? <Carregando /> : (
-            <ul className="lista-simples" style={{ maxHeight: '70vh', overflow: 'auto' }}>
-              {lista.dados?.itens.length === 0 && <li className="muted">Nenhuma conversa.</li>}
-              {lista.dados?.itens.map(c => (
-                <li key={c.id}>
-                  <button type="button" className={`nav-menu-item${String(c.id) === aberta ? ' active' : ''}`}
-                          style={{ width: '100%', textAlign: 'left' }} onClick={() => ir('conversa', String(c.id))}>
-                    <strong>{c.pessoa_nome || c.nome_contato || c.contato}</strong>
-                    <small>{CANAL[c.canal] || c.canal} · {formatarDataHora(c.atualizado_em)}</small>
-                    <small className="muted">{c.ultima_mensagem}</small>
-                    <span className={`badge ${STATUS[c.status]?.[0]}`}>{STATUS[c.status]?.[1]}</span>
-                  </button>
-                </li>
-              ))}
+            <ul className="caixa-itens">
+              {itens.length === 0 && <li className="caixa-vazia muted">Nenhuma conversa neste filtro.</li>}
+              {itens.map(c => {
+                const nome = c.pessoa_nome || c.nome_contato || c.contato
+                const selecionada = String(c.id) === aberta
+                return (
+                  <li key={c.id}>
+                    <button type="button" className={`conversa-item${selecionada ? ' selecionada' : ''}`}
+                            aria-current={selecionada || undefined} onClick={() => ir('conversa', String(c.id))}>
+                      <span className={`conversa-avatar canal-${c.canal}`} aria-hidden="true">{iniciais(nome)}</span>
+                      <span className="conversa-corpo">
+                        <span className="conversa-linha">
+                          <strong className="conversa-nome">{nome}</strong>
+                          <time className="conversa-hora">{formatarDataHora(c.atualizado_em)}</time>
+                        </span>
+                        <span className="conversa-previa">{c.ultima_mensagem || 'Sem mensagens'}</span>
+                        <span className="conversa-linha">
+                          <span className="conversa-canal">{CANAL[c.canal] || c.canal}</span>
+                          <span className={`badge ${STATUS[c.status]?.[0]}`}>{STATUS[c.status]?.[1]}</span>
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
           )}
-        </div>
+        </section>
         {aberta ? <Detalhe id={aberta} plat={plat} onMudou={() => { lista.recarregar(); resumo.recarregar() }} />
-          : <div className="card"><p className="muted">Escolha uma conversa.</p></div>}
+          : <div className="card caixa-vazio"><p className="muted">Escolha uma conversa na lista.</p></div>}
       </div>
     </Layout>
   )
+}
+
+function Metrica({ rotulo: nome, valor, destaque }) {
+  return (
+    <div className={`metrica${destaque ? ' destaque' : ''}`}>
+      <span className="metrica-valor">{valor}</span>
+      <span className="metrica-rotulo">{nome}</span>
+    </div>
+  )
+}
+
+function iniciais(nome = '') {
+  const partes = String(nome).trim().split(/\s+/).filter(p => /[\p{L}]/u.test(p))
+  if (partes.length === 0) return '#'
+  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase()
 }
 
 function Detalhe({ id, plat, onMudou }) {
@@ -94,7 +129,7 @@ function Detalhe({ id, plat, onMudou }) {
     return () => clearInterval(t)
   }, [recarregar])
 
-  if (carregando && !c) return <div className="card"><Carregando /></div>
+  if (carregando && !c) return <div className="card caixa-chat"><Carregando /></div>
   if (!c) return null
 
   async function acao(fn) {
@@ -110,7 +145,7 @@ function Detalhe({ id, plat, onMudou }) {
   }
 
   return (
-    <div className="chat card" style={{ padding: 0 }}>
+    <section className="card caixa-chat" aria-label="Conversa aberta">
       <header className="chat-topo">
         <div>
           <div className="chat-titulo">
@@ -135,16 +170,16 @@ function Detalhe({ id, plat, onMudou }) {
         )}
       </header>
       <Aviso aviso={aviso} />
-      <div className="chat-mensagens" style={{ maxHeight: '55vh', overflow: 'auto' }}>
+      <div className="caixa-mensagens">
         {c.mensagens.map(m => (
           m.papel === 'sistema'
             ? <p key={m.id} className="muted text-sm text-center">{m.conteudo} · {formatarDataHora(m.criado_em)}</p>
             : (
               <div key={m.id} className={`chat-linha${m.papel === 'cliente' ? '' : ' chat-linha-usuario'}`}>
                 <div className={`chat-bolha ${m.papel === 'cliente' ? 'chat-bolha-ia' : 'chat-bolha-usuario'}`} title={formatarDataHora(m.criado_em)}>
-                  <small style={{ display: 'block', opacity: 0.75 }}>{PAPEL[m.papel]} · {formatarDataHora(m.criado_em)}</small>
-                  <span style={{ whiteSpace: 'pre-wrap' }}>{m.conteudo}</span>
-                  {m.fontes?.length > 0 && <small style={{ display: 'block', opacity: 0.75 }}>Fontes: {m.fontes.map(f => f.titulo).join('; ')}</small>}
+                  <small className="bolha-meta">{PAPEL[m.papel]} · {formatarDataHora(m.criado_em)}</small>
+                  <span className="bolha-texto">{m.conteudo}</span>
+                  {m.fontes?.length > 0 && <small className="bolha-meta">Fontes: {m.fontes.map(f => f.titulo).join('; ')}</small>}
                 </div>
               </div>
             )
@@ -152,9 +187,9 @@ function Detalhe({ id, plat, onMudou }) {
         <div ref={fim} />
       </div>
       {c.pedidos.length > 0 && (
-        <div style={{ padding: '8px 16px' }}>
-          <span className="kicker">Pedidos</span>
-          <div className="chips">{c.pedidos.map(p => <span key={p.id} className="chip">{p.tipo}: {p.descricao} ({p.status})</span>)}</div>
+        <div className="caixa-faixa">
+          <span className="caixa-faixa-titulo">Pedidos</span>
+          <div className="chips">{c.pedidos.map(p => <span key={p.id} className="chip">{p.descricao} · {p.status}</span>)}</div>
         </div>
       )}
       {integracaoAtiva(plat, 'atendimento_pessoas') && !c.pessoa_id && responder && <VincularPessoa id={id} onFeito={() => acao(async () => {})} erro={erro} />}
@@ -165,7 +200,7 @@ function Detalhe({ id, plat, onMudou }) {
           <button className="chat-enviar" type="submit" aria-label="Enviar" disabled={enviando || !texto.trim()}>↑</button>
         </form>
       )}
-    </div>
+    </section>
   )
 }
 
@@ -181,7 +216,7 @@ function VincularPessoa({ id, onFeito, erro }) {
     try { await api.put(`/atendimento/conversas/${id}/pessoa`, { pessoa_id: pid }); onFeito() } catch (e) { erro(e) }
   }
   return (
-    <div style={{ padding: '8px 16px' }}>
+    <div className="caixa-faixa">
       <input className="input" placeholder="Ligar a uma pessoa do cadastro…" aria-label="Buscar pessoa" value={busca} onChange={e => setBusca(e.target.value)} />
       {opcoes.length > 0 && <div className="chips" style={{ marginTop: 6 }}>{opcoes.map(o => <button key={o.id} type="button" className="chip" onClick={() => vincular(o.id)}>{o.nome}</button>)}</div>}
     </div>

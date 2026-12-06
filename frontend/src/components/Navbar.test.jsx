@@ -139,27 +139,27 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: 'Atmos Live — início' })).toHaveAttribute('href', '/painel')
   })
 
-  it('abre o menu do grupo e lista as telas', async () => {
-    montar()
-    await userEvent.click(screen.getByRole('button', { name: /Documentos/ }))
-    const menu = screen.getByRole('menu', { name: 'Documentos' })
-    expect(within(menu).getByRole('menuitem', { name: /Indicadores/ })).toHaveAttribute('href', '/indicadores')
-  })
-
-  it('fecha com Esc', async () => {
-    montar()
-    await userEvent.click(screen.getByRole('button', { name: /Documentos/ }))
-    expect(screen.getByRole('menu', { name: 'Documentos' })).toBeInTheDocument()
-    await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('menu', { name: 'Documentos' })).not.toBeInTheDocument()
-  })
-
-  it('marca o grupo da rota atual', () => {
+  it('o grupo da rota atual já vem aberto na sidebar', () => {
     montar('/grds')
-    expect(screen.getByRole('button', { name: /Documentos/ }).closest('.nav-grupo')).toHaveClass('ativo')
+    const gatilho = screen.getByRole('button', { name: /Documentos/ })
+    expect(gatilho).toHaveAttribute('aria-expanded', 'true')
+    expect(gatilho.closest('.sidebar-grupo')).toHaveClass('ativo')
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal' })
+    expect(within(nav).getByRole('link', { name: /Indicadores/ })).toHaveAttribute('href', '/indicadores')
   })
 
-  it('no plano Essencial não há menu de Documentos', () => {
+  it('abre e fecha um grupo pelo título', async () => {
+    montar('/painel')
+    const gatilho = screen.getByRole('button', { name: /Administração/ })
+    expect(gatilho).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(gatilho)
+    expect(gatilho).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: 'Auditoria' })).toHaveAttribute('href', '/admin/auditoria')
+    await userEvent.click(gatilho)
+    expect(screen.queryByRole('link', { name: 'Auditoria' })).not.toBeInTheDocument()
+  })
+
+  it('no plano Essencial não há grupo de Documentos', () => {
     estado.plat = plataforma('essencial')
     montar('/pessoas')
     expect(screen.queryByRole('button', { name: /^Documentos/ })).not.toBeInTheDocument()
@@ -180,12 +180,22 @@ describe('Navbar', () => {
     expect(screen.queryByRole('button', { name: /Administração/ })).not.toBeInTheDocument()
   })
 
-  it('menu mobile lista todos os grupos', async () => {
+  it('no celular o botão de menu abre a gaveta e Esc fecha', async () => {
     montar()
     await userEvent.click(screen.getByRole('button', { name: 'Abrir menu' }))
-    const mobile = document.getElementById('menu-mobile')
-    expect(within(mobile).getByText('Trabalho')).toBeInTheDocument()
-    expect(within(mobile).getByText('Administração')).toBeInTheDocument()
+    expect(document.getElementById('sidebar')).toHaveClass('aberta')
+    await userEvent.keyboard('{Escape}')
+    expect(document.getElementById('sidebar')).not.toHaveClass('aberta')
+  })
+
+  it('menu da conta abre com o nome do usuário e fecha com Esc', async () => {
+    montar()
+    await userEvent.click(screen.getByRole('button', { name: 'Conta' }))
+    const menu = screen.getByRole('menu', { name: 'Conta' })
+    expect(within(menu).getByText('ana')).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: 'Sair' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('menu', { name: 'Conta' })).not.toBeInTheDocument()
   })
 
   it('o botão de tema troca para escuro e lembra a escolha', async () => {

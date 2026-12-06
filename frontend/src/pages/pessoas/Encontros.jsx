@@ -20,7 +20,7 @@ export default function Encontros() {
 
   return (
     <Layout>
-      <div className="flex justify-between items-center">
+      <div className="page-head">
         <h1 className="page-title">{rotulo(plat, 'encontro', true)}</h1>
         <button className="btn btn-primary btn-sm" type="button" onClick={() => setNovo(true)}>+ {rotulo(plat, 'encontro')}</button>
       </div>

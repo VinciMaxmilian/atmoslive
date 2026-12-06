@@ -6,6 +6,8 @@
    layout.css      header fixo, menus, contêiner, login
    macos.css       tema macOS (Liquid Glass): redefine tokens e o desenho
                    dos componentes. Sem ele, volta o visual monocromático.
+   sidebar.css     Atmos Live: navegação lateral e barra de ferramentas
+   atmos.css       Atmos Live: peças das telas dos módulos
 
    Regra: só tokens de cor. Ver docs/frontend.md. */
 @import './styles/tokens.css';
@@ -13,3 +15,5 @@
 @import './styles/components.css';
 @import './styles/layout.css';
 @import './styles/macos.css';
+@import './styles/sidebar.css';
+@import './styles/atmos.css';
