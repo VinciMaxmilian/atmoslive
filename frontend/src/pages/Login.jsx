@@ -33,7 +33,10 @@ export default function Login() {
     <div className="login-wrapper">
       <div className="login-card">
         <div className="login-brand">Atmos</div>
-        <p className="login-sub">Gestão Eletrônica de Documentos</p>
+        <p className="login-sub">Pessoas, Documentos, Atendimento e Comercial</p>
+        {import.meta.env.VITE_DEMO === 'true' && (
+          <div className="alert alert-info">Demonstração com dados de exemplo: entre com qualquer usuário e senha.</div>
+        )}
 
         {erro && <div className="alert alert-error">{erro}</div>}
 

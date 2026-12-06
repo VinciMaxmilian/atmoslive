@@ -125,7 +125,6 @@ export const GRUPOS = [
  * Atalhos: links diretos no header, ao lado dos grupos, sem menu suspenso.
  */
 export const ATALHOS = [
-  { para: '/painel', rotulo: 'Painel', quem: 'interno' },
   { para: '/assistente', rotulo: 'Assistente IA', quem: 'interno' },
 ]
 

@@ -57,14 +57,14 @@ describe('navegação por plano', () => {
     expect(rotas(grupos)).not.toContain('/pessoas/assistente')
     expect(rotas(grupos)).not.toContain('/admin/hierarquia')
     expect(rotas(grupos)).toContain('/admin/plataforma')
-    expect(atalhosPara(perfil(plataforma('essencial'))).map(a => a.para)).toEqual(['/painel'])
+    expect(atalhosPara(perfil(plataforma('essencial'))).map(a => a.para)).toEqual([])
   })
 
   it('Profissional: entra o Documentos, ainda sem IA', () => {
     const grupos = navegacaoPara(perfil(plataforma('profissional')))
     expect(grupos.map(g => g.id)).toEqual(['pessoas', 'trabalho', 'documentos', 'admin'])
     expect(rotas(grupos)).not.toContain('/integracao-mcp')
-    expect(atalhosPara(perfil(plataforma('profissional'))).map(a => a.para)).toEqual(['/painel'])
+    expect(atalhosPara(perfil(plataforma('profissional'))).map(a => a.para)).toEqual([])
   })
 
   it('Completo: entra o Atendimento, sem a base de conhecimento (IA)', () => {
@@ -88,7 +88,7 @@ describe('navegação por plano', () => {
   it('Premium: IA em tudo', () => {
     const grupos = navegacaoPara(perfil(plataforma('premium')))
     expect(rotas(grupos)).toEqual(expect.arrayContaining(['/pessoas/assistente', '/atendimento/conhecimento', '/integracao-mcp']))
-    expect(atalhosPara(perfil(plataforma('premium'))).map(a => a.para)).toEqual(['/painel', '/assistente'])
+    expect(atalhosPara(perfil(plataforma('premium'))).map(a => a.para)).toEqual(['/assistente'])
   })
 
   it('enquanto a plataforma carrega, só o núcleo aparece', () => {

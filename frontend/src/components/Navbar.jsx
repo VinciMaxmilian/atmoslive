@@ -156,6 +156,13 @@ export default function Navbar() {
                 {itensConta.map(i => (
                   <NavLink key={i.para} to={i.para} role="menuitem" className={classeItem}>{i.rotulo}</NavLink>
                 ))}
+                {import.meta.env.VITE_DEMO === 'true' && (
+                  <button type="button" role="menuitem" className="nav-menu-item btn-link"
+                          style={{ width: '100%', textAlign: 'left', textDecoration: 'none' }}
+                          onClick={async () => { (await import('../demo/servidor')).restaurarDemo(); window.location.assign('/painel') }}>
+                    Restaurar dados de exemplo
+                  </button>
+                )}
                 <button type="button" role="menuitem" className="nav-menu-item btn-link"
                         style={{ width: '100%', textAlign: 'left', textDecoration: 'none' }} onClick={sair}>
                   Sair

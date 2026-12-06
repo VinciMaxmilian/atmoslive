@@ -67,3 +67,4 @@ backend/uploads/
 
 # Claude
 .claude/settings.local.json
+.netlify

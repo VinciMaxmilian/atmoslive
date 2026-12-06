@@ -16,6 +16,12 @@ const api = axios.create({
   withCredentials: true,
 })
 
+// Modo demonstração (VITE_DEMO=true): a API é simulada no navegador, com
+// dados de exemplo. Fora dele este bloco some do bundle (condição estática).
+if (import.meta.env.VITE_DEMO === 'true') {
+  api.defaults.adapter = async config => (await import('./demo/servidor')).responder(config)
+}
+
 function lerCookie(nome) {
   const achado = document.cookie
     .split('; ')
