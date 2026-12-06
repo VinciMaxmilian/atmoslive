@@ -1,4 +1,4 @@
-# Atmos
+# Atmos Live
 
 Uma plataforma, três módulos, um login e um painel. O cliente liga os módulos
 que precisa:

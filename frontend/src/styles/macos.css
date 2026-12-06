@@ -369,11 +369,12 @@ tbody tr:hover { background: rgb(var(--c-accent) / 0.05); }
   box-shadow: var(--sombra-3);
 }
 /* Ponte invisível sobre o vão entre o botão e o menu: sem ela o mouse sai
-   do grupo ao atravessar os 8px e o menu fecha antes de ser alcançado. */
-.nav-menu::before {
+   do grupo ao atravessar os 8px e o menu fecha antes de ser alcançado.
+   Fica no grupo (não no menu) porque o menu rola e cortaria a ponte. */
+.nav-grupo:has(> .nav-menu)::after {
   content: '';
   position: absolute;
-  inset: -12px 0 auto 0;
+  inset: 100% 0 auto 0;
   height: 12px;
 }
 .sino-painel { padding: 0; overflow: hidden; }
@@ -420,7 +421,7 @@ tbody tr:hover { background: rgb(var(--c-accent) / 0.05); }
 .sino-item.nao-lida { background: rgb(var(--c-accent) / 0.06); }
 
 /* Menu móvel: folha de vidro abaixo da barra. */
-@media (max-width: 1023px) {
+@media (max-width: 1359px) {
   .menu-mobile {
     inset: calc(var(--header-h) + var(--header-margem) + 6px) var(--header-margem) var(--header-margem);
     border-radius: var(--r-lg);
@@ -474,3 +475,28 @@ tbody tr:hover { background: rgb(var(--c-accent) / 0.05); }
 }
 .leaflet-tooltip.mapa-numero::before { display: none; }
 .leaflet-container { font-family: var(--font-sans); }
+
+/* ─── Atmos Live: header que cabe na barra ───
+   Marca e ferramentas não encolhem; a busca cede espaço primeiro e, quando
+   nem assim cabe, o menu colapsa (breakpoint de 1360 px no layout). */
+.app-header, .app-header.rolado { max-width: 1440px; }
+.app-header-inner { gap: 14px; }
+.wordmark { flex-shrink: 0; white-space: nowrap; }
+.app-header .container { max-width: none; }
+.nav-principal { flex-shrink: 0; }
+.nav-gatilho, .nav-link { white-space: nowrap; padding: 6px 10px; }
+.header-ferramentas { flex: 1 1 auto; min-width: 0; justify-content: flex-end; gap: 8px; }
+.header-ferramentas > * { flex-shrink: 0; }
+.header-ferramentas .busca-global { flex: 0 1 220px; min-width: 120px; width: auto; }
+@media (max-width: 1599px) {
+  .usuario-nome, .usuario-menu .nav-seta { display: none; }
+  .usuario-icone { display: block; }
+}
+
+/* Menus longos (Administração) ganham limite de altura e rolagem própria. */
+.nav-menu {
+  max-height: calc(100vh - var(--header-h) - var(--header-margem) * 2 - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}

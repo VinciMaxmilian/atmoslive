@@ -358,7 +358,7 @@ RECEITA_PASTA = Path(os.getenv("RECEITA_PASTA", str(UPLOAD_DIR / "receita"))).re
 # identificável; para volume, aponte para um servidor próprio.
 GEOCODIFICADOR = os.getenv("GEOCODIFICADOR", "nominatim").strip().lower()
 NOMINATIM_URL = os.getenv("NOMINATIM_URL", "https://nominatim.openstreetmap.org").rstrip("/")
-GEO_USER_AGENT = os.getenv("GEO_USER_AGENT", "Atmos/1.0 (instalacao local)")
+GEO_USER_AGENT = os.getenv("GEO_USER_AGENT", "AtmosLive/1.0 (instalacao local)")
 GEO_INTERVALO_SEGUNDOS = float(os.getenv("GEO_INTERVALO_SEGUNDOS", "1.1"))
 # Distância por rua (OSRM) para a rota. Vazio = linha reta (haversine × fator).
 OSRM_URL = os.getenv("OSRM_URL", "").rstrip("/")

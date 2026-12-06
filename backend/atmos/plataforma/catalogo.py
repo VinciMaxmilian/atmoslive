@@ -33,7 +33,7 @@ MODULOS: dict[str, Modulo] = {m.chave: m for m in (
     Modulo(ATENDIMENTO, "Atendimento", "Automa",
            "Atendimento automatizado ao cliente (WhatsApp, Instagram e site).",
            "conversas_mes", "conversas no mês"),
-    Modulo(COMERCIAL, "Comercial", "Atmos",
+    Modulo(COMERCIAL, "Comercial", "Atmos Live",
            "Representantes comerciais: prospecção por CNAE nos dados da Receita, mapa, "
            "rotas de visita, custos, vendas e comissões.",
            "representantes", "representantes ativos"),

@@ -321,7 +321,7 @@ function DetalheLote({ loteId, migracao, flash, onMudou, onFechar }) {
 
       <h3 className="label" style={{ marginTop: 16 }}>1. Mapeamento de colunas</h3>
       <table className="table">
-        <thead><tr><th>Coluna no arquivo</th><th>Exemplo</th><th>Campo no Thoth</th></tr></thead>
+        <thead><tr><th>Coluna no arquivo</th><th>Exemplo</th><th>Campo no Atmos Live</th></tr></thead>
         <tbody>
           {(lote.colunas || []).map(c => (
             <tr key={c}>

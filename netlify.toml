@@ -1,0 +1,9 @@
+# Site de demonstração do Atmos Live (só o frontend, com dados de exemplo
+# simulados no navegador; nenhum backend nem chave de IA).
+[build]
+  base = "frontend"
+  command = "npm run build:demo"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

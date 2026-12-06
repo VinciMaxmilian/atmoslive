@@ -15,7 +15,7 @@ export const MODULOS = {
   pessoas: { nome: 'Pessoas', origem: 'Irenio' },
   documentos: { nome: 'Documentos', origem: 'Thoth' },
   atendimento: { nome: 'Atendimento', origem: 'Automa' },
-  comercial: { nome: 'Comercial', origem: 'Atmos' },
+  comercial: { nome: 'Comercial', origem: 'Atmos Live' },
 }
 
 /** Rotas (por prefixo) que pertencem a um módulo. Fonte única para menu e rota. */

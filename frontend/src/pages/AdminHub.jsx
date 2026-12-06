@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 
 /**
- * Administração low-code (FASE 80): tudo o que adapta o Thoth a um projeto
+ * Administração low-code (FASE 80): tudo o que adapta o Atmos Live a um projeto
  * novo sem mexer em código, num lugar só. Cada cartão leva à tela que já
  * existe — esta página organiza, não duplica.
  */
@@ -68,7 +68,7 @@ export default function AdminHub() {
   return (
     <Layout>
       <h1 className="page-title">Administração</h1>
-      <p className="muted">Tudo o que adapta o Thoth a um projeto novo sem alteração de código.</p>
+      <p className="muted">Tudo o que adapta o Atmos Live a um projeto novo sem alteração de código.</p>
       {GRUPOS.map(g => (
         <section key={g.titulo} style={{ marginBottom: 20 }} aria-label={g.titulo}>
           <h2 className="section-title">{g.titulo}</h2>

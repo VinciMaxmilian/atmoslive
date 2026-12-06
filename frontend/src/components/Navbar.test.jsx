@@ -134,9 +134,9 @@ describe('navegação por plano', () => {
 })
 
 describe('Navbar', () => {
-  it('marca é Atmos e leva ao painel', () => {
+  it('marca é Atmos Live e leva ao painel', () => {
     montar()
-    expect(screen.getByRole('link', { name: 'Atmos — início' })).toHaveAttribute('href', '/painel')
+    expect(screen.getByRole('link', { name: 'Atmos Live — início' })).toHaveAttribute('href', '/painel')
   })
 
   it('abre o menu do grupo e lista as telas', async () => {

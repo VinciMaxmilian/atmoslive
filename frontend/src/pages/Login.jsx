@@ -32,7 +32,7 @@ export default function Login() {
   return (
     <div className="login-wrapper">
       <div className="login-card">
-        <div className="login-brand">Atmos</div>
+        <div className="login-brand">Atmos Live</div>
         <p className="login-sub">Pessoas, Documentos, Atendimento e Comercial</p>
         {import.meta.env.VITE_DEMO === 'true' && (
           <div className="alert alert-info">Demonstração com dados de exemplo: entre com qualquer usuário e senha.</div>
@@ -76,7 +76,7 @@ export default function Login() {
         </form>
 
         <p style={{ textAlign: 'center', marginTop: 20, fontSize: 12, color: 'var(--muted)' }}>
-          Atmos · Pessoas, Documentos e Atendimento
+          Atmos Live · Pessoas, Documentos, Atendimento e Comercial
         </p>
       </div>
     </div>

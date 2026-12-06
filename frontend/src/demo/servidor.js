@@ -23,7 +23,7 @@ const MODULOS = [
   ['pessoas', 'Pessoas', 'Irenio', 'Cadastro, documentação e dados de pessoas.'],
   ['documentos', 'Documentos', 'Thoth', 'Gestão e versionamento de documentos.'],
   ['atendimento', 'Atendimento', 'Automa', 'Atendimento ao cliente por WhatsApp, Instagram e site.'],
-  ['comercial', 'Comercial', 'Atmos', 'Prospecção por CNAE, mapa, rotas, custos e comissões.'],
+  ['comercial', 'Comercial', 'Atmos Live', 'Prospecção por CNAE, mapa, rotas, custos e comissões.'],
 ]
 const PLANOS = [
   ['essencial', 'Essencial', 1, ['pessoas'], false, 'Cadastro, documentação e dados de pessoas.'],

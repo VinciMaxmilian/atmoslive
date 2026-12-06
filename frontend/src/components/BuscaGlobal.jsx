@@ -23,7 +23,7 @@ export default function BuscaGlobal() {
     <form role="search" onSubmit={buscar} className="busca-global">
       <input
         className="input" type="search" aria-label="Busca global" value={termo}
-        placeholder="Buscar pessoa, documento, conversa…"
+        placeholder="Buscar…" title="Buscar pessoa, documento ou conversa"
         onChange={e => setTermo(e.target.value)} style={{ flex: 1 }}
       />
       <button className="btn btn-secondary btn-sm" type="submit">Buscar</button>

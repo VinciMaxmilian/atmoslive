@@ -119,8 +119,8 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Atmos API", version="1.0.0", lifespan=lifespan,
-              description="Plataforma Atmos: Documentos, Pessoas e Atendimento num só login.")
+app = FastAPI(title="Atmos Live API", version="1.0.0", lifespan=lifespan,
+              description="Plataforma Atmos Live: Pessoas, Documentos, Atendimento e Comercial num só login.")
 
 app.add_middleware(
     CORSMiddleware,
@@ -221,4 +221,4 @@ iniciar_otel(app)
 
 @app.get("/")
 def root():
-    return {"status": "Atmos online"}
+    return {"status": "Atmos Live online"}

@@ -75,8 +75,8 @@ export default function Navbar() {
   return (
     <header className={`app-header${rolado ? ' rolado' : ''}`} ref={raiz}>
       <div className="container app-header-inner">
-        <Link to={externo ? '/portal' : '/painel'} className="wordmark" aria-label="Atmos — início">
-          <span className="wordmark-marca" aria-hidden="true" />Atmos
+        <Link to={externo ? '/portal' : '/painel'} className="wordmark" aria-label="Atmos Live — início">
+          <span className="wordmark-marca" aria-hidden="true" />Atmos Live
         </Link>
 
         <nav className="nav-principal" aria-label="Navegação principal">
