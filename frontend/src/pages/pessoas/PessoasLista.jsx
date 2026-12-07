@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Layout from '../../components/Layout'
 import Modal from '../../components/Modal'
+import AcessoLote from '../../components/atmos/AcessoLote'
 import { Aviso, formatarTelefone, useAviso, useDados } from '../../components/atmos/ui'
 import api, { baixarDe, mensagemErro } from '../../api'
 import { pode, rotulo, usePlataforma } from '../../lib/plataforma'
+import { useAuth } from '../../contexts/AuthContext'
 
 const SITUACOES = [['', 'Todas'], ['ativo', 'Ativos'], ['inativo', 'Inativos'], ['desligado', 'Desligados']]
 const POR_PAGINA = 50
@@ -25,6 +27,8 @@ export default function PessoasLista() {
   const categorias = useDados('/pessoas/categorias').dados || []
   const unidades = useDados('/pessoas/unidades').dados || []
   const [importar, setImportar] = useState(false)
+  const [lote, setLote] = useState(false)
+  const { isAdmin } = useAuth()
   const { aviso, ok, erro: falha } = useAviso()
   const pagina = Number(params.get('pagina') || 0)
 
@@ -47,6 +51,7 @@ export default function PessoasLista() {
                   onClick={() => baixarDe('/pessoas/exportar.csv', 'pessoas.csv').catch(e => falha(e))}>Exportar CSV</button>
           {pode(plat, 'pessoas:editar') && <>
             <button className="btn btn-secondary btn-sm" type="button" onClick={() => setImportar(true)}>Importar planilha</button>
+            {isAdmin && <button className="btn btn-secondary btn-sm" type="button" onClick={() => setLote(true)}>Dar acesso em lote</button>}
             <Link className="btn btn-primary btn-sm" to="/pessoas/nova">+ {rotulo(plat, 'pessoa')}</Link>
           </>}
         </div>
@@ -108,7 +113,9 @@ export default function PessoasLista() {
         {dados && <p className="muted text-sm" style={{ marginTop: 8 }}>{dados.total} {plural.toLowerCase()}</p>}
       </div>
 
-      {importar && <Importar onClose={() => setImportar(false)} onPronto={n => { setImportar(false); ok(`${n} cadastro(s) importado(s).`); recarregar() }} />}
+      {lote && <AcessoLote categorias={categorias} unidades={unidades} rotuloPessoas={plural.toLowerCase()}
+                           onClose={() => setLote(false)} onPronto={n => { if (n) ok(`${n} acesso(s) criado(s) por convite.`); recarregar() }} />}
+      {importar && <Importar onClose={() => setImportar(false)} onPronto={n => { setImportar(false); ok(`${n} cadastro(s) importado(s).${isAdmin ? " Para dar login a eles, use \"Dar acesso em lote\"." : ""}`); recarregar() }} />}
     </Layout>
   )
 }

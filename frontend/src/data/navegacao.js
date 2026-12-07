@@ -130,6 +130,7 @@ export const ATALHOS = [
 
 export const ITENS_CONTA = [
   { para: '/meus-documentos', rotulo: 'Meus documentos' },
+  { para: '/trocar-senha', rotulo: 'Trocar senha' },
   { para: '/sessoes', rotulo: 'Minhas sessões' },
 ]
 

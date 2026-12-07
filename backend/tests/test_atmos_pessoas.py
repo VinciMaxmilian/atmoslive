@@ -376,7 +376,7 @@ def test_conceder_acesso_cria_login_unico(client, h_admin):
     r = client.post(f"/pessoas/{p['id']}/acesso", headers=h_admin, json={
         "username": "maria", "senha": "senha-forte-123", "perfis": ["consulta_pessoas"]})
     assert r.status_code == 201, r.text
-    assert r.json()["usuario_id"]
+    assert r.json()["pessoa"]["usuario_id"] and r.json()["convite"] is None
     h = auth(token_de(client, "maria"))
     d = client.get("/plataforma", headers=h).json()
     assert d["usuario"]["permissoes"] == ["pessoas:ler"]

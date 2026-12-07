@@ -159,3 +159,23 @@
 .app-main td a:not(.btn) { text-decoration: none; font-weight: 600; color: rgb(var(--c-ink)); }
 .app-main td a:not(.btn):hover { color: rgb(var(--c-accent)); text-decoration: underline; }
 .app-main a.chip { text-decoration: none; }
+
+/* ─── Login e telas de senha ─── */
+.login-titulo { font-size: 20px; font-weight: 700; margin: 14px 0 4px; }
+.login-senha-rotulo { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.login-esqueci, .login-rodape a { font-size: 12px; color: rgb(var(--c-accent)); text-decoration: none; }
+.login-esqueci:hover, .login-rodape a:hover { text-decoration: underline; }
+.login-rodape { margin-top: 18px; text-align: center; }
+.login-botao { justify-content: center; padding: 12px; font-size: 15px; }
+
+/* Link de convite/redefinição recém-gerado */
+.link-senha { display: flex; flex-direction: column; gap: 8px; }
+.link-senha p { margin: 0; }
+.link-senha-linha { display: flex; gap: 8px; }
+.link-senha-linha .input { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12px; }
+
+/* Acesso em lote */
+.lote-tabela td, .lote-tabela th { font-size: 13px; }
+.lote-situacao-criado { color: rgb(var(--c-ok)); font-weight: 600; }
+.acesso-modo { border: 0; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+.acesso-modo .badge { margin-left: 4px; }

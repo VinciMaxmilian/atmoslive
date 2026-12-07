@@ -104,3 +104,30 @@ class IdentidadeExterna(Base):
     __table_args__ = (
         UniqueConstraint("provider", "subject", name="uq_identidade_provider_subject"),
     )
+
+
+class TokenSenha(Base):
+    """Link de uso único para criar ou redefinir a senha.
+
+    - `convite`: primeiro acesso de quem ganhou login sem senha (o admin não
+      escolhe nem conhece a senha da pessoa);
+    - `redefinicao`: "esqueci minha senha" ou redefinição pedida pelo admin.
+
+    Só o hash (SHA-256) do token fica no banco: quem lê o banco não consegue
+    usar o link. Emitir um token novo invalida os anteriores do mesmo usuário.
+    """
+
+    __tablename__ = "auth_tokens_senha"
+    id = Column(Integer, primary_key=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True)
+    tipo = Column(String(20), nullable=False)            # 'convite' | 'redefinicao'
+    token_hash = Column(String(64), nullable=False, unique=True)
+    criado_em = Column(DateTime, default=utcnow, nullable=False)
+    expira_em = Column(DateTime, nullable=False)
+    usado_em = Column(DateTime, nullable=True)
+    criado_por_id = Column(Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True)
+
+    usuario = relationship("User", foreign_keys=[usuario_id])
+
+    def valido(self) -> bool:
+        return self.usado_em is None and self.expira_em > utcnow()

@@ -15,6 +15,8 @@ class Action(StrEnum):
     LOGIN_BLOQUEADO = "login_bloqueado"
     SESSAO_REVOGADA = "sessao_revogada"
     SESSAO_REUSO_DETECTADO = "sessao_reuso_detectado"
+    SENHA_LINK_EMITIDO = "senha_link_emitido"    # convite ou redefinição (Atmos Live)
+    SENHA_DEFINIDA = "senha_definida"            # pelo link ou trocada pelo próprio usuário
 
     # ── ciclo de vida de entidades ──
     CRIACAO = "criacao"

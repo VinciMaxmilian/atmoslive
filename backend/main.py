@@ -21,6 +21,8 @@ from database import SessionLocal, engine
 from indoc.ai.router import router as ia_router
 from indoc.antivirus.router import router as antivirus_router
 from indoc.audit.router import router as auditoria_router
+from indoc.auth.router_senhas import router as senhas_router
+from indoc.auth.router_senhas import router_admin as senhas_admin_router
 from indoc.bi.router import router as bi_router
 from indoc.coding.router import router as codificacao_router
 from indoc.collab.router import router as colaboracao_router
@@ -149,6 +151,8 @@ configurar_api(app)
 # ── Núcleo: valem com qualquer combinação de módulos ──
 app.include_router(auth.router)
 app.include_router(usuarios.router)
+app.include_router(senhas_router)          # Atmos Live: convite, esqueci, definir e trocar senha
+app.include_router(senhas_admin_router)    # Atmos Live: admin redefine a senha de outro usuário
 app.include_router(permissoes_router)
 app.include_router(auditoria_router)
 app.include_router(colaboracao_router)     # central de notificações (todos os módulos)

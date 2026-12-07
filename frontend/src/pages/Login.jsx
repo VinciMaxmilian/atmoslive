@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import api, { mensagemErro } from '../api'
 
 export default function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ username: '', password: '' })
+  const { state } = useLocation()
+  // Vindo de "senha criada", o usuário já chega preenchido.
+  const [form, setForm] = useState({ username: state?.username || '', password: '' })
   const [erro, setErro] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -46,7 +48,7 @@ export default function Login() {
             <input
               id="login-usuario"
               className="form-control"
-              autoFocus
+              autoFocus={!form.username}
               autoComplete="username"
               value={form.username}
               onChange={e => setForm(p => ({ ...p, username: e.target.value }))}
@@ -54,11 +56,15 @@ export default function Login() {
             />
           </div>
           <div className="form-group" style={{ marginBottom: 24 }}>
-            <label className="form-label" htmlFor="login-senha">Senha</label>
+            <div className="login-senha-rotulo">
+              <label className="form-label" htmlFor="login-senha">Senha</label>
+              <Link to="/esqueci-senha" className="login-esqueci">Esqueci minha senha</Link>
+            </div>
             <input
               id="login-senha"
               className="form-control"
               type="password"
+              autoFocus={Boolean(form.username)}
               autoComplete="current-password"
               value={form.password}
               onChange={e => setForm(p => ({ ...p, password: e.target.value }))}

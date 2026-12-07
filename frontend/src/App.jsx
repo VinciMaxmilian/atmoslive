@@ -11,6 +11,10 @@ import Login from './pages/Login'
  */
 const pagina = carregar => lazy(carregar)
 
+// Telas públicas de senha (quem chega por elas ainda não tem sessão).
+const EsqueciSenha = pagina(() => import('./pages/Senha').then(m => ({ default: m.EsqueciSenha })))
+const DefinirSenha = pagina(() => import('./pages/Senha').then(m => ({ default: m.DefinirSenha })))
+
 const ROTAS = [
   // ── Plataforma Atmos ──
   { caminho: '/painel', Pagina: pagina(() => import('./pages/Painel')) },
@@ -75,6 +79,7 @@ const ROTAS = [
   { caminho: '/integracao-mcp', Pagina: pagina(() => import('./pages/IntegracaoMCP')) },
   { caminho: '/portal', Pagina: pagina(() => import('./pages/Portal')) },
   { caminho: '/sessoes', Pagina: pagina(() => import('./pages/MinhasSessoes')) },
+  { caminho: '/trocar-senha', Pagina: pagina(() => import('./pages/Senha').then(m => ({ default: m.TrocarSenha }))) },
 
   { caminho: '/admin', admin: true, Pagina: pagina(() => import('./pages/AdminHub')) },
   { caminho: '/admin/hierarquia', admin: true, Pagina: pagina(() => import('./pages/AdminHierarquia')) },
@@ -114,6 +119,8 @@ export default function App() {
       <Suspense fallback={<div aria-busy="true" className="app-main" />}>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/esqueci-senha" element={<EsqueciSenha />} />
+          <Route path="/definir-senha" element={<DefinirSenha />} />
           <Route path="/" element={<Navigate to="/painel" replace />} />
           {ROTAS.map(({ caminho, admin, Pagina }) => (
             <Route key={caminho} path={caminho}

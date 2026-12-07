@@ -314,18 +314,41 @@ def baixar_arquivo(pessoa_id: int, arquivo_id: int, c: Ctx = Depends(ctx)):
 
 # ── acesso ao sistema ───────────────────────────────────────────────────
 
-@router.post("/{pessoa_id:int}/acesso", response_model=s.PessoaOut, status_code=201)
+@router.post("/{pessoa_id:int}/acesso", response_model=s.AcessoOut, status_code=201)
 def conceder_acesso(pessoa_id: int, data: s.AcessoIn, c: Ctx = Depends(ctx),
                     _=Depends(exige_permissao(PESSOAS_EDITAR))):
-    """Cria o login da pessoa no núcleo (um usuário, um painel)."""
+    """Cria o login da pessoa no núcleo (um usuário, um painel). Sem senha,
+    devolve o convite (link de primeiro acesso), que também vai por e-mail
+    quando o servidor tem SMTP e APP_URL configurados."""
     from atmos.pessoas import acesso
 
     p = _pessoa_visivel(c, pessoa_id)
     if not eh_admin(c.user):
         raise HTTPException(403, "Só administradores criam acessos")
-    acesso.conceder(c.db, p, data, c.user)
+    u, convite = acesso.conceder(c.db, p, data, c.user)
     c.db.refresh(p)
-    return p
+    return {"pessoa": p, "username": u.username,
+            "convite": convite and {"link": convite.link, "expira_em": convite.expira_em, "enviado": convite.enviado}}
+
+
+@router.post("/acesso/lote", response_model=s.AcessoLoteOut)
+def conceder_acesso_lote(data: s.AcessoLoteIn, c: Ctx = Depends(ctx),
+                         _=Depends(exige_permissao(PESSOAS_EDITAR))):
+    """Convites para várias pessoas: as escolhidas, ou as ativas de um vínculo
+    e/ou filial. `simular` mostra quem receberia, sem criar nada."""
+    from atmos.pessoas import acesso
+
+    if not eh_admin(c.user):
+        raise HTTPException(403, "Só administradores criam acessos")
+    if data.pessoa_ids:
+        pessoas = [_pessoa_visivel(c, pid) for pid in dict.fromkeys(data.pessoa_ids)]
+    elif data.categoria_id or data.unidade_id:
+        _, resumo = service.listar(c.db, c.escopo, situacao="ativo", categoria_id=data.categoria_id,
+                                   unidade_id=data.unidade_id, limit=500)
+        pessoas = [_pessoa_visivel(c, r["id"]) for r in resumo]
+    else:
+        raise HTTPException(400, "Escolha as pessoas, um vínculo ou uma filial")
+    return acesso.conceder_lote(c.db, pessoas, data.perfis, c.user, simular=data.simular)
 
 
 # ── o que cada pessoa precisa entregar (decisão da empresa) ─────────────

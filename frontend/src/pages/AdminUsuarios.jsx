@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import Layout from '../components/Layout'
 import ConfirmModal from '../components/ConfirmModal'
+import Modal from '../components/Modal'
+import LinkSenha from '../components/atmos/LinkSenha'
 import { useAuth } from '../contexts/AuthContext'
 import api, { mensagemErro } from '../api'
 
@@ -22,6 +24,23 @@ export default function AdminUsuarios() {
   const [msg, setMsg] = useState({ tipo: '', texto: '' })
   const [form, setForm] = useState({ username: '', email: '', password: '', role: 'user' })
   const [editando, setEditando] = useState(null) // { id, role, is_active }
+  const [redefinir, setRedefinir] = useState(null) // usuário a confirmar
+  const [linkGerado, setLinkGerado] = useState(null)
+  const [gerando, setGerando] = useState(false)
+
+  async function gerarLink() {
+    setGerando(true)
+    try {
+      const r = await api.post(`/usuarios/${redefinir.id}/redefinir-senha`)
+      setRedefinir(null)
+      setLinkGerado(r.data)
+    } catch (err) {
+      setRedefinir(null)
+      setMsg({ tipo: 'error', texto: mensagemErro(err, 'Não foi possível gerar o link') })
+    } finally {
+      setGerando(false)
+    }
+  }
 
   useEffect(() => { carregar() }, [])
 
@@ -190,6 +209,11 @@ export default function AdminUsuarios() {
                                   onClick={() => setEditando({ id: u.id, role: u.role, is_active: u.is_active })}>
                                   Editar
                                 </button>
+                                {u.is_active && (
+                                  <button className="btn btn-secondary btn-sm" onClick={() => setRedefinir(u)}>
+                                    Redefinir senha
+                                  </button>
+                                )}
                                 <button className="btn btn-danger btn-sm"
                                   onClick={() => setConfirmDel({ id: u.id, username: u.username })}>
                                   Excluir
@@ -207,6 +231,23 @@ export default function AdminUsuarios() {
         </div>
       </div>
 
+      {redefinir && (
+        <ConfirmModal
+          title="Redefinir senha"
+          message={`Gerar um link para "${redefinir.username}" criar uma nova senha? A senha atual continua valendo até o link ser usado; ao usar, as sessões abertas são encerradas.`}
+          confirmLabel="Gerar link"
+          danger={false}
+          loading={gerando}
+          onConfirm={gerarLink}
+          onCancel={() => !gerando && setRedefinir(null)}
+        />
+      )}
+      {linkGerado && (
+        <Modal title={`Nova senha para ${linkGerado.username}`} onClose={() => setLinkGerado(null)} maxWidth={620}>
+          <LinkSenha tipo="redefinicao" link={linkGerado.link} enviado={linkGerado.enviado}
+                     email={linkGerado.email} expiraEm={linkGerado.expira_em} />
+        </Modal>
+      )}
       {confirmDel && (
         <ConfirmModal
           title="Excluir usuário"

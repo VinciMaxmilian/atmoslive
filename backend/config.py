@@ -166,6 +166,13 @@ MARCA_DAGUA_PADRAO = _bool("MARCA_DAGUA_PADRAO", False)
 # Intervalo da varredura que cria pendências (nunca elimina). 0 desliga.
 RETENCAO_VARREDURA_HORAS = _int("RETENCAO_VARREDURA_HORAS", 24)
 
+# ── Atmos Live: senhas por link (convite, esqueci, redefinição) ──
+# Validade do convite de primeiro acesso e do link de redefinição.
+CONVITE_VALIDADE_DIAS = _int("CONVITE_VALIDADE_DIAS", 7)
+SENHA_REDEFINICAO_MINUTOS = _int("SENHA_REDEFINICAO_MINUTOS", 60)
+# "Esqueci minha senha": no máximo N pedidos por conta por hora.
+SENHA_PEDIDOS_POR_HORA = _int("SENHA_PEDIDOS_POR_HORA", 3)
+
 # ── FASES 55/56: webhooks e integrações ──
 # Endereço público do Indoc, para links em e-mail e integrações.
 APP_URL = os.getenv("APP_URL", "").rstrip("/")

@@ -252,7 +252,47 @@ rota('get', '/plataforma/fatura', () => {
   return { competencia: hojeIso().slice(0, 7), plano: db.plano, mensalidade: mensal.toFixed(2), itens, excedentes: exc.toFixed(2), total: (mensal + exc).toFixed(2) }
 })
 rota('get', '/plataforma/permissoes', () => [])
-rota('get', '/usuarios', () => [usuario, { id: 2, username: 'ana', role: 'user' }, { id: 3, username: 'rafael', role: 'user' }])
+rota('get', '/usuarios', () => usuariosDemo().map(u => ({ is_active: true, ...u })))
+// ── senhas: convite, esqueci, definir, trocar, redefinir e lote ──────────
+const expira = horas => new Date(Date.now() + horas * 3600000).toISOString().replace('Z', '')
+const linkDemo = (tipo, username) => `/definir-senha?token=demo-${tipo}-${encodeURIComponent(username)}`
+const lerTokenDemo = t => { const m = /^demo-(convite|redefinicao)-(.+)$/.exec(t || ''); return m && { tipo: m[1], username: decodeURIComponent(m[2]) } }
+rota('get', '/auth/senha/opcoes', () => ({ email_disponivel: true, senha_minima: 8 }))
+rota('post', '/auth/senha/esqueci', () => ({ ok: true, mensagem: 'Se houver uma conta com esse usuário ou e-mail, enviamos um link para redefinir a senha. (Na demonstração nenhum e-mail sai de verdade.)' }))
+rota('get', '/auth/senha/token', (_, __, q) => { const t = lerTokenDemo(q.token); if (!t) throw new Erro(400, 'Link inválido ou expirado. Peça um novo.'); return { ...t, expira_em: expira(t.tipo === 'convite' ? 168 : 1) } })
+rota('post', '/auth/senha/definir', (_, b) => { const t = lerTokenDemo(b.token); if (!t) throw new Erro(400, 'Link inválido ou expirado. Peça um novo.'); if ((b.senha || '').length < 8) throw new Erro(400, 'A senha precisa ter pelo menos 8 caracteres'); return { ok: true, username: t.username } })
+rota('post', '/auth/senha/trocar', (_, b) => { if ((b.nova_senha || '').length < 8) throw new Erro(400, 'A senha precisa ter pelo menos 8 caracteres'); return { ok: true, sessoes_encerradas: 1 } })
+const usuariosDemo = () => [usuario, { id: 2, username: 'ana', email: 'ana@exemplo.com.br', role: 'user' }, { id: 3, username: 'rafael', email: 'rafael@exemplo.com.br', role: 'user' }, ...(db.usuarios_extra || [])]
+rota('post', '/usuarios/:id/redefinir-senha', ({ id }) => { const u = usuariosDemo().find(x => x.id === Number(id)) || { username: `usuario${id}`, email: null }
+  return { link: linkDemo('redefinicao', u.username), expira_em: expira(1), enviado: Boolean(u.email), username: u.username, email: u.email } })
+function darAcessoDemo(p, username, perfis) {
+  db.usuarios_extra = db.usuarios_extra || []
+  const id = 100 + db.usuarios_extra.length
+  db.usuarios_extra.push({ id, username, email: p.email, role: 'user', is_active: true, perfis })
+  p.usuario_id = id
+  return id
+}
+rota('post', '/pessoas/:id/acesso', ({ id }, b) => { const p = porId(db.pessoas, id, 'Pessoa')
+  if (p.usuario_id) throw new Erro(409, 'Esta pessoa já tem acesso ao sistema')
+  if (!b.username || b.username.length < 3) throw new Erro(400, 'Informe o usuário')
+  if (usuariosDemo().some(u => u.username === b.username)) throw new Erro(409, 'Username já existe')
+  darAcessoDemo(p, b.username, b.perfis)
+  return { pessoa: fichaPessoa(p), username: b.username, convite: b.senha ? null : { link: linkDemo('convite', b.username), expira_em: expira(168), enviado: Boolean(b.email || p.email) } } }, 'pessoas')
+rota('post', '/pessoas/acesso/lote', (_, b) => {
+  const alvo = b.pessoa_ids?.length ? db.pessoas.filter(p => b.pessoa_ids.includes(p.id))
+    : db.pessoas.filter(p => p.situacao === 'ativo' && (!b.categoria_id || p.categoria_id === b.categoria_id) && (!b.unidade_id || p.unidade_id === b.unidade_id))
+  if (!alvo.length && !b.categoria_id && !b.unidade_id && !b.pessoa_ids?.length) throw new Erro(400, 'Escolha as pessoas, um vínculo ou uma filial')
+  let criados = 0
+  const itens = alvo.map(p => {
+    const base = { pessoa_id: p.id, nome: p.nome, email: p.email }
+    if (p.usuario_id) return { ...base, situacao: 'ja_tem' }
+    if (!p.email) return { ...base, situacao: 'sem_email' }
+    const username = p.email.split('@')[0]
+    if (b.simular) return { ...base, situacao: 'previsto', username }
+    darAcessoDemo(p, username, b.perfis); criados++
+    return { ...base, situacao: 'criado', username, link: linkDemo('convite', username), enviado: true }
+  })
+  return { criados, ignorados: itens.filter(i => !['criado', 'previsto'].includes(i.situacao)).length, itens } }, 'pessoas')
 rota('get', '/permissoes/perfis', () => ['usuario_padrao', 'consulta_pessoas', 'gestor_pessoas', 'atendente', 'representante'].map((nome, i) => ({ id: i + 1, nome, ativo: true })))
 
 rota('get', '/painel', () => {

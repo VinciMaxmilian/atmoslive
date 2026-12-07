@@ -132,6 +132,31 @@ Ligam sozinhas quando os módulos envolvidos estão no plano (a que usa IA, só 
 
 `GET /painel` monta o painel único com um cartão por módulo ativo e os alertas.
 
+## Login dos colaboradores
+
+Um login só para a plataforma inteira; o que cada um vê depende do plano e dos perfis.
+
+- **Dar acesso** (ficha da pessoa → *Acesso ao sistema*, só administrador): o padrão é
+  **convite** — o sistema cria o usuário e gera um link de uso único (7 dias) para a pessoa
+  criar a própria senha. O admin não escolhe nem conhece a senha. Ainda dá para definir uma
+  senha inicial, se preferir.
+- **Em lote** (*Colaboradores → Dar acesso em lote*): convite para todas as pessoas ativas de um
+  vínculo e/ou filial que tenham e-mail e ainda não tenham login. Mostra antes quem recebe; o
+  usuário é o começo do e-mail. Depois de importar uma planilha, é o caminho para dar login a todos.
+- **Esqueci minha senha** (tela de login): link por e-mail, válido por 60 minutos. A resposta é
+  sempre a mesma, exista a conta ou não, e há limite de pedidos por hora.
+- **Redefinir pelo admin** (*Administração → Usuários* ou a ficha da pessoa): gera um link novo.
+- **Trocar senha** (menu da conta): pede a senha atual e encerra as sessões em outros aparelhos.
+
+Os links valem uma vez; gerar um novo invalida os anteriores; só o hash fica no banco. Definir a
+senha pelo link encerra todas as sessões da conta. Mínimo de 8 caracteres, diferente do usuário
+e do e-mail.
+
+**E-mail:** os links saem por e-mail quando `SMTP_HOST`, `SMTP_REMETENTE` e `APP_URL` (endereço
+público do sistema) estão configurados. Sem isso, o admin recebe o link na tela para entregar
+(WhatsApp, em mãos) e o "Esqueci minha senha" orienta a pedir ao administrador.
+Validades: `CONVITE_VALIDADE_DIAS` (7), `SENHA_REDEFINICAO_MINUTOS` (60), `SENHA_PEDIDOS_POR_HORA` (3).
+
 ## Licença e cobrança
 
 Instalação local = o cliente controla o banco. Por isso, com

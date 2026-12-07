@@ -421,12 +421,55 @@ class PessoaFicha(PessoaOut):
 
 
 class AcessoIn(BaseModel):
-    """Dá login a uma pessoa (cria o usuário do núcleo)."""
+    """Dá login a uma pessoa (cria o usuário do núcleo).
+
+    Sem `senha`, a pessoa recebe um convite (link) e cria a própria senha no
+    primeiro acesso — o caminho recomendado: o admin não conhece a senha.
+    """
 
     username: str = Field(min_length=3, max_length=100)
     email: Optional[EmailStr] = None
-    senha: str = Field(min_length=8, max_length=200)
+    senha: Optional[str] = Field(default=None, min_length=8, max_length=200)
     perfis: list[str] = Field(default_factory=list)
+
+
+class ConviteOut(BaseModel):
+    link: str
+    expira_em: datetime
+    enviado: bool
+
+
+class AcessoOut(BaseModel):
+    pessoa: "PessoaOut"
+    username: str
+    convite: Optional[ConviteOut] = None
+
+
+class AcessoLoteIn(BaseModel):
+    """Dá acesso, por convite, a várias pessoas de uma vez: as escolhidas
+    (`pessoa_ids`) ou todas as ativas de um vínculo e/ou filial."""
+
+    pessoa_ids: list[int] = Field(default_factory=list, max_length=500)
+    categoria_id: Optional[int] = None
+    unidade_id: Optional[int] = None
+    perfis: list[str] = Field(default_factory=list)
+    simular: bool = False
+
+
+class AcessoLoteItem(BaseModel):
+    pessoa_id: int
+    nome: str
+    situacao: str                 # 'criado' | 'ja_tem' | 'sem_email' | 'email_em_uso' | 'previsto'
+    username: Optional[str] = None
+    email: Optional[str] = None
+    link: Optional[str] = None
+    enviado: bool = False
+
+
+class AcessoLoteOut(BaseModel):
+    criados: int
+    ignorados: int
+    itens: list[AcessoLoteItem]
 
 
 # ── encontros ───────────────────────────────────────────────────────────

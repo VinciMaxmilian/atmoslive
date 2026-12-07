@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Layout from '../../components/Layout'
+import LinkSenha from '../../components/atmos/LinkSenha'
 import GlassTabs from '../../components/GlassTabs'
 import ConfirmModal from '../../components/ConfirmModal'
 import Modal from '../../components/Modal'
@@ -581,24 +582,70 @@ function AtendimentoDaPessoa({ id }) {
 function Acesso({ p, recarregar, ok, erro }) {
   const { isAdmin } = useAuth()
   const perfis = useDados(isAdmin ? '/permissoes/perfis' : null).dados || []
-  const [f, setF] = useState({ username: '', email: p.email || '', senha: '', perfis: [] })
-  if (p.usuario_id) {
-    return <div className="card"><p>Esta pessoa já tem login no sistema (usuário #{p.usuario_id}). Perfis e bloqueio ficam em <Link to="/admin/usuarios">Usuários</Link> e <Link to="/admin/permissoes">Permissões</Link>.</p></div>
+  const [f, setF] = useState({ username: sugerirUsuario(p.email), email: p.email || '', senha: '', perfis: [] })
+  const [modo, setModo] = useState('convite')
+  const [gerado, setGerado] = useState(null)
+  const [gerando, setGerando] = useState(false)
+
+  if (!isAdmin) {
+    return <div className="card"><p className="muted">{p.usuario_id ? 'Esta pessoa já tem login no sistema.' : 'Só administradores criam acessos.'}</p></div>
   }
-  if (!isAdmin) return <div className="card"><p className="muted">Só administradores criam acessos.</p></div>
+  // Acabou de criar: mostra o convite antes do ramo "já tem login" (a ficha
+  // recarregada já traz o usuario_id).
+  if (gerado?.pessoa) {
+    return (
+      <div className="card" style={{ maxWidth: 680 }}>
+        <div className="alert alert-success">Acesso criado. Usuário: <strong>{gerado.username}</strong>.</div>
+        {gerado.convite
+          ? <LinkSenha tipo="convite" link={gerado.convite.link} enviado={gerado.convite.enviado} email={f.email} expiraEm={gerado.convite.expira_em} />
+          : <p>Entregue o usuário e a senha inicial à pessoa. Ela pode trocar a senha depois, em Conta → Trocar senha.</p>}
+      </div>
+    )
+  }
+  if (p.usuario_id) {
+    async function novoLink() {
+      setGerando(true)
+      try { const r = await api.post(`/usuarios/${p.usuario_id}/redefinir-senha`); setGerado({ ...r.data, tipo: 'redefinicao' }) } catch (err) { erro(err) }
+      setGerando(false)
+    }
+    return (
+      <div className="card" style={{ maxWidth: 680 }}>
+        <p>Esta pessoa já tem login no sistema. Perfis e bloqueio ficam em <Link to="/admin/usuarios">Usuários</Link> e <Link to="/admin/permissoes">Permissões</Link>.</p>
+        {gerado
+          ? <LinkSenha tipo={gerado.tipo} link={gerado.link} enviado={gerado.enviado} email={gerado.email} expiraEm={gerado.expira_em} />
+          : <>
+              <p className="muted text-sm">Esqueceu a senha ou não usou o convite a tempo? Gere um link novo: os anteriores deixam de valer.</p>
+              <button className={`btn btn-secondary${gerando ? ' btn-loading' : ''}`} type="button" disabled={gerando} onClick={novoLink}>Gerar link para nova senha</button>
+            </>}
+      </div>
+    )
+  }
   async function conceder(e) {
     e.preventDefault()
-    try { await api.post(`/pessoas/${p.id}/acesso`, { ...f, email: f.email || null }); await recarregar(); ok('Acesso criado. Entregue o usuário e a senha à pessoa.') } catch (err) { erro(err) }
+    try {
+      const corpo = { username: f.username, email: f.email || null, perfis: f.perfis, senha: modo === 'senha' ? f.senha : null }
+      const r = await api.post(`/pessoas/${p.id}/acesso`, corpo)
+      setGerado(r.data)
+      await recarregar()
+      ok(r.data.convite ? 'Acesso criado. Falta a pessoa criar a senha pelo convite.' : 'Acesso criado.')
+    } catch (err) { erro(err) }
   }
   const alternar = nome => setF(x => ({ ...x, perfis: x.perfis.includes(nome) ? x.perfis.filter(n => n !== nome) : [...x.perfis, nome] }))
   return (
-    <form className="card" style={{ maxWidth: 640 }} onSubmit={conceder}>
-      <p className="muted text-sm">Cria o login desta pessoa — um só, para todos os módulos que os perfis dela permitirem.</p>
+    <form className="card" style={{ maxWidth: 680 }} onSubmit={conceder}>
+      <p className="muted text-sm">Cria o login desta pessoa: um só, para todos os módulos que os perfis dela permitirem.</p>
       <div className="grid-2" style={{ gap: 12 }}>
         <Campo rotulo="Usuário *"><input className="form-control" required minLength={3} autoComplete="off" value={f.username} onChange={e => setF(x => ({ ...x, username: e.target.value }))} /></Campo>
-        <Campo rotulo="E-mail de login"><input className="form-control" type="email" value={f.email} onChange={e => setF(x => ({ ...x, email: e.target.value }))} /></Campo>
-        <Campo rotulo="Senha inicial *"><input className="form-control" type="password" required minLength={8} autoComplete="new-password" value={f.senha} onChange={e => setF(x => ({ ...x, senha: e.target.value }))} /></Campo>
+        <Campo rotulo="E-mail de login"><input className="form-control" type="email" required={modo === 'convite'} value={f.email} onChange={e => setF(x => ({ ...x, email: e.target.value }))} /></Campo>
       </div>
+      <fieldset className="acesso-modo">
+        <legend className="form-label">Senha</legend>
+        <label className="perm-check"><input type="radio" name="modo" checked={modo === 'convite'} onChange={() => setModo('convite')} /> Enviar convite: a pessoa cria a própria senha <span className="badge badge-blue">recomendado</span></label>
+        <label className="perm-check"><input type="radio" name="modo" checked={modo === 'senha'} onChange={() => setModo('senha')} /> Definir uma senha inicial agora</label>
+      </fieldset>
+      {modo === 'senha' && (
+        <Campo rotulo="Senha inicial *"><input className="form-control" type="password" required minLength={8} autoComplete="new-password" value={f.senha} onChange={e => setF(x => ({ ...x, senha: e.target.value }))} /></Campo>
+      )}
       <div className="kicker" style={{ margin: '8px 0' }}>Perfis</div>
       <div className="perm-grid">
         {perfis.filter(x => x.ativo !== false).map(x => (
@@ -606,7 +653,11 @@ function Acesso({ p, recarregar, ok, erro }) {
         ))}
       </div>
       <p className="muted text-sm">Sem perfil marcado, recebe o perfil padrão.</p>
-      <button className="btn btn-primary" type="submit">Criar acesso</button>
+      <button className="btn btn-primary" type="submit">{modo === 'convite' ? 'Criar acesso e gerar convite' : 'Criar acesso'}</button>
     </form>
   )
+}
+
+function sugerirUsuario(email) {
+  return (email || '').split('@')[0].normalize('NFKD').replace(/[^\w.-]/g, '').toLowerCase()
 }
